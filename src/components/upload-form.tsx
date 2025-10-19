@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -106,7 +105,7 @@ export function UploadForm() {
   }
 
   return (
-    <Card className="shadow-2xl shadow-primary/10">
+    <Card className="shadow-2xl shadow-primary/10 bg-card/50 border-border/20">
       <CardHeader>
         <CardTitle className="font-headline text-2xl">Document Details</CardTitle>
         <CardDescription>Fill out the form below to upload your document.</CardDescription>
@@ -155,15 +154,6 @@ export function UploadForm() {
                     )} />
 
                     <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="regulation" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Regulation</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
-                                    <SelectContent><SelectItem value="R23">R23</SelectItem><SelectItem value="R25">R25</SelectItem></SelectContent>
-                                </Select><FormMessage />
-                            </FormItem>
-                        )} />
                         <FormField control={form.control} name="course" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Course</FormLabel>
@@ -173,8 +163,6 @@ export function UploadForm() {
                                 </Select><FormMessage />
                             </FormItem>
                         )} />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
                         <FormField control={form.control} name="branch" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Branch</FormLabel>
@@ -196,12 +184,23 @@ export function UploadForm() {
                                 </Select><FormMessage />
                             </FormItem>
                         )} />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
                         <FormField control={form.control} name="year" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Year</FormLabel>
                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent>
+                                </Select><FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="regulation" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Regulation</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
+                                    <SelectContent><SelectItem value="R23">R23</SelectItem><SelectItem value="R25">R25</SelectItem></SelectContent>
                                 </Select><FormMessage />
                             </FormItem>
                         )} />
