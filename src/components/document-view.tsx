@@ -24,17 +24,57 @@ interface DocumentViewProps {
 }
 
 export function DocumentView({ document }: DocumentViewProps) {
-  return (
-    <div className="relative h-screen w-screen bg-gray-900">
-      <div className="absolute inset-0">
+
+  const getFileViewer = () => {
+    const { documentType, fileUrl, thumbnailUrl } = document;
+
+    if (documentType === 'Image') {
+      return (
         <Image
-          src={document.thumbnailUrl}
+          src={fileUrl}
           alt={document.title}
           fill
           className="object-contain"
-          data-ai-hint={document.thumbnailHint}
         />
-        <div className="absolute inset-0 bg-black/10" />
+      );
+    }
+
+    if (documentType === 'PDF' || documentType === 'Exam Paper' || documentType === 'Notes') {
+        return (
+            <iframe
+            src={fileUrl}
+            className="w-full h-full"
+            title={document.title}
+            />
+        );
+    }
+    
+    // For PPT, Word, and others, show a thumbnail and a prominent download/view button
+    return (
+        <div className="w-full h-full flex flex-col items-center justify-center bg-gray-800">
+            <Image
+                src={thumbnailUrl}
+                alt={document.title}
+                width={400}
+                height={300}
+                className="rounded-lg object-cover"
+            />
+            <p className="text-white mt-4 mb-2 text-lg">This file type cannot be previewed directly.</p>
+            <Button asChild>
+                <a href={document.fileUrl} target="_blank" rel="noopener noreferrer">
+                    <Download className="mr-2 h-4 w-4" />
+                    Open File
+                </a>
+            </Button>
+        </div>
+    );
+  };
+
+  return (
+    <div className="relative h-screen w-screen bg-gray-900">
+      <div className="absolute inset-0">
+        {getFileViewer()}
+        <div className="absolute inset-0 bg-black/10 pointer-events-none" />
       </div>
 
       <div className="absolute top-4 left-4">
@@ -105,8 +145,10 @@ export function DocumentView({ document }: DocumentViewProps) {
             </SheetContent>
           </Sheet>
 
-          <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-primary/10 hover:text-primary">
-            <Download className="h-6 w-6" />
+          <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-primary/10 hover:text-primary" asChild>
+            <a href={document.fileUrl} target="_blank" rel="noopener noreferrer">
+              <Download className="h-6 w-6" />
+            </a>
           </Button>
         </div>
       </div>
