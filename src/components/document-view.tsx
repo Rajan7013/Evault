@@ -1,15 +1,14 @@
+
 'use client';
 
 import type { Document } from '@/lib/types';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ThumbsUp, MessageSquare, Download, ArrowLeft, X } from 'lucide-react';
+import { ThumbsUp, MessageSquare, Download, ArrowLeft } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { format } from 'date-fns';
 import { Textarea } from './ui/textarea';
-import { Separator } from './ui/separator';
-import { Badge } from './ui/badge';
 import {
   Sheet,
   SheetContent,
@@ -26,44 +25,60 @@ interface DocumentViewProps {
 export function DocumentView({ document }: DocumentViewProps) {
 
   const getFileViewer = () => {
-    const { documentType, fileUrl, thumbnailUrl } = document;
+    const { documentType, fileUrl, thumbnailUrl, title } = document;
+    const isEmbeddable = ['PDF', 'Exam Paper', 'Notes'].includes(documentType);
 
     if (documentType === 'Image') {
       return (
-        <Image
-          src={fileUrl}
-          alt={document.title}
-          fill
-          className="object-contain"
-        />
+        <div className="relative w-full h-full">
+          <Image
+            src={fileUrl}
+            alt={title}
+            fill
+            className="object-contain"
+          />
+        </div>
       );
     }
+    
+    // Use Google Docs viewer for Word and PPT for better compatibility
+    if (documentType === 'Word' || documentType === 'PPT') {
+        const googleDocsUrl = `https://docs.google.com/gview?url=${encodeURIComponent(fileUrl)}&embedded=true`;
+        return (
+            <iframe
+                src={googleDocsUrl}
+                className="w-full h-full"
+                title={title}
+                frameBorder="0"
+            />
+        );
+    }
 
-    if (documentType === 'PDF' || documentType === 'Exam Paper' || documentType === 'Notes') {
+    if (isEmbeddable) {
         return (
             <iframe
             src={fileUrl}
             className="w-full h-full"
-            title={document.title}
+            title={title}
             />
         );
     }
     
-    // For PPT, Word, and others, show a thumbnail and a prominent download/view button
+    // Fallback for non-embeddable types
     return (
-        <div className="w-full h-full flex flex-col items-center justify-center bg-gray-800">
+        <div className="w-full h-full flex flex-col items-center justify-center bg-gray-800 text-white">
             <Image
                 src={thumbnailUrl}
-                alt={document.title}
+                alt={title}
                 width={400}
                 height={300}
                 className="rounded-lg object-cover"
             />
-            <p className="text-white mt-4 mb-2 text-lg">This file type cannot be previewed directly.</p>
+            <p className="mt-4 mb-2 text-lg">This file type cannot be previewed directly.</p>
             <Button asChild>
-                <a href={document.fileUrl} target="_blank" rel="noopener noreferrer">
+                <a href={fileUrl} target="_blank" rel="noopener noreferrer">
                     <Download className="mr-2 h-4 w-4" />
-                    Open File
+                    Open File in New Tab
                 </a>
             </Button>
         </div>
@@ -155,3 +170,5 @@ export function DocumentView({ document }: DocumentViewProps) {
     </div>
   );
 }
+
+    
