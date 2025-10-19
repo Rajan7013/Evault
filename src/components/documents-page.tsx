@@ -23,14 +23,14 @@ export function DocumentsPage() {
 
       <Accordion type="single" collapsible onValueChange={(value) => setIsAdvancedSearchOpen(!!value)}>
         <AccordionItem value="advanced-search" className="border-none">
-           <div className="flex justify-end">
-             <AccordionTrigger asChild>
-                <Button variant="ghost">
-                    <SlidersHorizontal className="mr-2 h-4 w-4" />
-                    Advanced Search
-                </Button>
-            </AccordionTrigger>
-           </div>
+            <div className="flex justify-end">
+                <AccordionTrigger>
+                    <Button variant="ghost">
+                        <SlidersHorizontal className="mr-2 h-4 w-4" />
+                        Advanced Search
+                    </Button>
+                </AccordionTrigger>
+            </div>
           <AccordionContent>
             <Card className="p-4 mt-4 shadow-lg shadow-primary/10 bg-card/50 border-border/20">
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 items-center">
