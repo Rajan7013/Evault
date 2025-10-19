@@ -1,10 +1,10 @@
 import { AppLayout } from '@/components/app-layout';
-import { DocumentList } from '@/components/document-list';
+import { DocumentsPage } from '@/components/documents-page';
 
 export default function Home() {
   return (
     <AppLayout>
-      <DocumentList />
+      <DocumentsPage />
     </AppLayout>
   );
 }
