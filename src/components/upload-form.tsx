@@ -115,15 +115,11 @@ export function UploadForm() {
         const file = values.file[0] as File;
         const storageRef = ref(storage, `documents/${user.uid}/${Date.now()}-${file.name}`);
         
-        // Upload file
         const uploadResult = await uploadBytes(storageRef, file);
         const fileUrl = await getDownloadURL(uploadResult.ref);
         
-        // For simplicity, we are not generating a thumbnail here. 
-        // In a real app, you would use a cloud function to generate a thumbnail.
         const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/1A1A2E/EAEAEA/png?text=${values.documentType}`;
 
-        // Save metadata to Firestore
         const docData = {
             ...values,
             year: Number(values.year),
@@ -142,7 +138,8 @@ export function UploadForm() {
             downloads: 0,
             likes: 0,
         };
-        delete docData.file; // Don't store the file object in Firestore
+        // @ts-ignore
+        delete docData.file;
 
         const docRef = await addDoc(collection(firestore, 'documents'), docData);
 
