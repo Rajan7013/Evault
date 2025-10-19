@@ -19,15 +19,15 @@ interface DocumentCardProps {
 
 export function DocumentCard({ document }: DocumentCardProps) {
   return (
-    <Link href={`/documents/${document.id}`}>
-      <Card className="hover:shadow-lg transition-shadow duration-300 flex flex-col h-full">
-        <CardHeader>
-          <div className="relative w-full h-40 mb-4">
+    <Link href={`/documents/${document.id}`} className="block group">
+      <Card className="hover:shadow-xl transition-all duration-300 flex flex-col h-full transform group-hover:-translate-y-1 motion-reduce:transform-none">
+        <CardHeader className="p-4">
+          <div className="relative w-full h-48 mb-4 overflow-hidden rounded-lg">
             <Image
               src={document.thumbnailUrl}
               alt={document.title}
               fill
-              className="rounded-md object-cover"
+              className="rounded-lg object-cover transition-transform duration-500 group-hover:scale-105"
               data-ai-hint={document.thumbnailHint}
             />
           </div>
@@ -40,28 +40,28 @@ export function DocumentCard({ document }: DocumentCardProps) {
             <span>{document.uploader.name}</span>
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex-grow">
-          <div className="flex flex-wrap gap-1">
+        <CardContent className="flex-grow p-4">
+          <div className="flex flex-wrap gap-2">
             <Badge variant="secondary">{document.course}</Badge>
             <Badge variant="secondary">{document.branch}</Badge>
             <Badge variant="secondary">{document.subject}</Badge>
           </div>
         </CardContent>
-        <CardFooter className="flex justify-between text-xs text-muted-foreground">
+        <CardFooter className="flex justify-between text-xs text-muted-foreground p-4">
           <div className="flex items-center gap-1">
-            <Eye className="h-3.5 w-3.5" />
+            <Eye className="h-4 w-4" />
             <span>{document.views}</span>
           </div>
           <div className="flex items-center gap-1">
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-4 w-4" />
             <span>{document.downloads}</span>
           </div>
           <div className="flex items-center gap-1">
-            <ThumbsUp className="h-3.5 w-3.5" />
+            <ThumbsUp className="h-4 w-4" />
             <span>{document.likes}</span>
           </div>
           <div className="flex items-center gap-1">
-            <MessageSquare className="h-3.5 w-3.5" />
+            <MessageSquare className="h-4 w-4" />
             <span>{document.comments.length}</span>
           </div>
         </CardFooter>

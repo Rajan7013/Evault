@@ -7,38 +7,38 @@ import { Label } from './ui/label';
 
 export function AppSidebar() {
   return (
-    <div className="flex h-full max-h-screen flex-col gap-2">
+    <div className="flex h-full max-h-screen flex-col gap-2 bg-card">
       <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
-        <Link href="/" className="flex items-center gap-2 font-semibold font-headline">
-          <BookCopy className="h-6 w-6 text-primary" />
+        <Link href="/" className="flex items-center gap-3 font-headline text-lg font-semibold text-primary">
+          <BookCopy className="h-6 w-6" />
           <span className="">AcadeShare</span>
         </Link>
       </div>
-      <div className="flex-1 overflow-auto py-2">
-        <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
+      <div className="flex-1 overflow-auto py-4">
+        <nav className="grid items-start px-2 text-base font-medium lg:px-4 space-y-2">
           <Link
             href="/"
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
+            className="flex items-center gap-3 rounded-lg px-3 py-3 text-muted-foreground transition-all hover:text-primary hover:bg-primary/10"
           >
-            <BookCopy className="h-4 w-4" />
+            <BookCopy className="h-5 w-5" />
             Browse Documents
           </Link>
           <Link
             href="/upload"
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
+            className="flex items-center gap-3 rounded-lg px-3 py-3 text-muted-foreground transition-all hover:text-primary hover:bg-primary/10"
           >
-            <Upload className="h-4 w-4" />
+            <Upload className="h-5 w-5" />
             Upload Document
           </Link>
           <Collapsible className="mt-4">
             <CollapsibleTrigger asChild>
-                <Button variant="ghost" className="w-full justify-start gap-3 px-3">
-                    <Filter className="h-4 w-4"/>
+                <Button variant="ghost" className="w-full justify-start gap-3 px-3 py-3 text-base text-muted-foreground hover:text-primary hover:bg-primary/10">
+                    <Filter className="h-5 w-5"/>
                     Filters
                     <ChevronsUpDown className="ml-auto h-4 w-4 opacity-50"/>
                 </Button>
             </CollapsibleTrigger>
-            <CollapsibleContent className="space-y-4 p-2 pl-10">
+            <CollapsibleContent className="space-y-4 p-2 pl-12 mt-2">
               <div className="grid gap-2">
                 <Label htmlFor="regulation">Regulation</Label>
                 <Select>
@@ -92,7 +92,7 @@ export function AppSidebar() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button className="w-full bg-accent hover:bg-accent/90">Apply Filters</Button>
+              <Button className="w-full">Apply Filters</Button>
             </CollapsibleContent>
           </Collapsible>
         </nav>
