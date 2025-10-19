@@ -24,15 +24,14 @@ export type Document = {
   subjectCode: string;
   documentType: string;
   tags: string[];
+  uploaderId: string;
   uploader: User;
   uploadDate: string;
-  views: number;
-  downloads: number;
-  likes: number;
-  hearts: number;
-  smiles: number;
-  comments: Comment[];
-  fileUrl: string;
-  thumbnailUrl: string;
-  thumbnailHint: string;
+};
+
+export type FirestoreDocument = Omit<Document, 'uploader'> & {
+  uploader: {
+    name: string;
+    avatarUrl: string;
+  }
 };

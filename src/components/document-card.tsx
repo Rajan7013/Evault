@@ -12,6 +12,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Eye, Download, MessageSquare, ThumbsUp } from 'lucide-react';
 import { Badge } from './ui/badge';
+import { formatDistanceToNow } from 'date-fns';
 
 interface DocumentCardProps {
   document: Document;
@@ -24,7 +25,7 @@ export function DocumentCard({ document }: DocumentCardProps) {
         <CardHeader className="p-4">
           <div className="relative w-full h-48 mb-4 overflow-hidden rounded-lg">
             <Image
-              src={document.thumbnailUrl}
+              src={document.thumbnailUrl || "https://picsum.photos/seed/default/400/300"}
               alt={document.title}
               fill
               className="rounded-lg object-cover transition-transform duration-500 group-hover:scale-105"
@@ -47,12 +48,15 @@ export function DocumentCard({ document }: DocumentCardProps) {
             </div>
           </div>
           <CardTitle className="text-lg font-semibold leading-tight h-12 overflow-hidden text-foreground group-hover:text-primary transition-colors">{document.title}</CardTitle>
-          <CardDescription className="flex items-center gap-2 text-sm pt-2 text-muted-foreground">
-            <Avatar className="h-6 w-6">
-              <AvatarImage src={document.uploader.avatarUrl} />
-              <AvatarFallback>{document.uploader.name.charAt(0)}</AvatarFallback>
-            </Avatar>
-            <span>{document.uploader.name}</span>
+          <CardDescription className="flex items-center justify-between text-sm pt-2 text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <Avatar className="h-6 w-6">
+                <AvatarImage src={document.uploader.avatarUrl} />
+                <AvatarFallback>{document.uploader.name.charAt(0)}</AvatarFallback>
+              </Avatar>
+              <span>{document.uploader.name}</span>
+            </div>
+            <span className="text-xs">{formatDistanceToNow(new Date(document.uploadDate), { addSuffix: true })}</span>
           </CardDescription>
         </CardHeader>
         <CardContent className="flex-grow p-4 pt-0">
@@ -62,24 +66,6 @@ export function DocumentCard({ document }: DocumentCardProps) {
             <Badge variant="secondary">{document.subject}</Badge>
           </div>
         </CardContent>
-        <CardFooter className="flex justify-between text-xs text-muted-foreground p-4">
-          <div className="flex items-center gap-1 hover:text-accent transition-colors">
-            <Eye className="h-4 w-4" />
-            <span>{document.views}</span>
-          </div>
-          <div className="flex items-center gap-1 hover:text-accent transition-colors">
-            <Download className="h-4 w-4" />
-            <span>{document.downloads}</span>
-          </div>
-          <div className="flex items-center gap-1 hover:text-accent transition-colors">
-            <ThumbsUp className="h-4 w-4" />
-            <span>{document.likes}</span>
-          </div>
-          <div className="flex items-center gap-1 hover:text-accent transition-colors">
-            <MessageSquare className="h-4 w-4" />
-            <span>{document.comments.length}</span>
-          </div>
-        </CardFooter>
       </Card>
     </Link>
   );
