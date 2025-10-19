@@ -126,6 +126,8 @@ export function UploadForm() {
         // Save metadata to Firestore
         const docData = {
             ...values,
+            year: Number(values.year),
+            semester: Number(values.semester),
             tags: [...tags, values.subject.toLowerCase(), values.course.toLowerCase(), values.branch.toLowerCase(), values.documentType.toLowerCase()],
             fileUrl,
             thumbnailUrl,
@@ -248,7 +250,7 @@ export function UploadForm() {
                         <FormField control={form.control} name="year" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Year</FormLabel>
-                                <Select onValueChange={(v) => field.onChange(Number(v))} defaultValue={String(field.value)}>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent>
                                 </Select><FormMessage />
@@ -268,7 +270,7 @@ export function UploadForm() {
                         <FormField control={form.control} name="semester" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Semester</FormLabel>
-                                <Select onValueChange={(v) => field.onChange(Number(v))} defaultValue={String(field.value)}>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem></SelectContent>
                                 </Select><FormMessage />
