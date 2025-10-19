@@ -129,6 +129,30 @@ export function UploadForm() {
                         </FormItem>
                     )}
                     />
+                    
+                    <FormField control={form.control} name="documentType" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Document Type</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Select the type of document" /></SelectTrigger></FormControl>
+                                <SelectContent>
+                                    <SelectItem value="Notes">Notes</SelectItem>
+                                    <SelectItem value="Exam Paper">Exam Paper</SelectItem>
+                                    <SelectItem value="Assignment">Assignment</SelectItem>
+                                    <SelectItem value="Image">Image</SelectItem>
+                                    <SelectItem value="PPT">PPT</SelectItem>
+                                    <SelectItem value="PDF">PDF</SelectItem>
+                                    <SelectItem value="Word">Word Document</SelectItem>
+                                    <SelectItem value="Lab Manual">Lab Manual</SelectItem>
+                                    <SelectItem value="ZIP">ZIP</SelectItem>
+                                    <SelectItem value="JSON">JSON</SelectItem>
+                                    <SelectItem value="CSV">CSV</SelectItem>
+                                    <SelectItem value="Certificate">Certificate</SelectItem>
+                                    <SelectItem value="Resume">Resume</SelectItem>
+                                </SelectContent>
+                            </Select><FormMessage />
+                        </FormItem>
+                    )} />
 
                     <div className="grid grid-cols-2 gap-4">
                         <FormField control={form.control} name="regulation" render={({ field }) => (
@@ -180,38 +204,13 @@ export function UploadForm() {
                                 </Select><FormMessage />
                             </FormItem>
                         )} />
-                        <FormField control={form.control} name="documentType" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Document Type</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
-                                    <SelectContent>
-                                        <SelectItem value="Notes">Notes</SelectItem>
-                                        <SelectItem value="Exam Paper">Exam Paper</SelectItem>
-                                        <SelectItem value="Assignment">Assignment</SelectItem>
-                                        <SelectItem value="Image">Image</SelectItem>
-                                        <SelectItem value="PPT">PPT</SelectItem>
-                                        <SelectItem value="PDF">PDF</SelectItem>
-                                        <SelectItem value="Word">Word Document</SelectItem>
-                                        <SelectItem value="Lab Manual">Lab Manual</SelectItem>
-                                        <SelectItem value="ZIP">ZIP</SelectItem>
-                                        <SelectItem value="JSON">JSON</SelectItem>
-                                        <SelectItem value="CSV">CSV</SelectItem>
-                                        <SelectItem value="Certificate">Certificate</SelectItem>
-                                        <SelectItem value="Resume">Resume</SelectItem>
-                                    </SelectContent>
-                                </Select><FormMessage />
-                            </FormItem>
-                        )} />
-                    </div>
-                     <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="subject" render={({ field }) => (
-                            <FormItem><FormLabel>Subject Name</FormLabel><FormControl><Input placeholder="e.g., Data Structures" {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={form.control} name="subjectCode" render={({ field }) => (
+                         <FormField control={form.control} name="subjectCode" render={({ field }) => (
                             <FormItem><FormLabel>Subject Code</FormLabel><FormControl><Input placeholder="e.g., CS201" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                     </div>
+                     <FormField control={form.control} name="subject" render={({ field }) => (
+                        <FormItem><FormLabel>Subject Name</FormLabel><FormControl><Input placeholder="e.g., Data Structures" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
                 </div>
 
                 <div className="space-y-8">
@@ -238,7 +237,7 @@ export function UploadForm() {
                             onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
                             />
                             <Button type="button" variant="outline" onClick={handleAddTag}>Add</Button>
-                            <Button type="button" onClick={handleSuggestTags} disabled={isSuggesting}>
+                            <Button type="button" variant="secondary" onClick={handleSuggestTags} disabled={isSuggesting}>
                             {isSuggesting ? (
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                             ) : (
@@ -251,7 +250,7 @@ export function UploadForm() {
                         {tags.map((tag) => (
                             <Badge key={tag} variant="secondary" className="text-sm">
                             {tag}
-                            <button type="button" className="ml-2" onClick={() => handleRemoveTag(tag)}>
+                            <button type="button" className="ml-2 rounded-full text-secondary-foreground/50 hover:text-secondary-foreground transition-colors" onClick={() => handleRemoveTag(tag)}>
                                 <X className="h-3 w-3" />
                             </button>
                             </Badge>
@@ -266,7 +265,9 @@ export function UploadForm() {
                             <FormItem>
                             <FormLabel>Document File</FormLabel>
                             <FormControl>
-                                <Input type="file" onChange={(e) => field.onChange(e.target.files)} />
+                                <Input type="file" onChange={(e) => field.onChange(e.target.files)} 
+                                className="file:bg-primary file:text-primary-foreground hover:file:bg-primary/80 file:font-semibold file:py-2 file:px-4 file:border-0 file:mr-4"
+                                />
                             </FormControl>
                             <FormMessage />
                             </FormItem>
@@ -275,12 +276,10 @@ export function UploadForm() {
                 </div>
             </div>
 
-            <Button type="submit" size="lg" className="w-full bg-primary hover:bg-primary/80 text-primary-foreground text-lg font-bold">Upload Document</Button>
+            <Button type="submit" size="lg" className="w-full text-lg font-bold shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40">Upload Document</Button>
           </form>
         </Form>
       </CardContent>
     </Card>
   );
 }
-
-    
