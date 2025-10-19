@@ -149,6 +149,30 @@
       "description": "Default document thumbnail",
       "imageUrl": "https://images.unsplash.com/photo-1704642526738-fc66db024fd1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxmaWxlJTIwaWNvbnxlbnwwfHx8fDE3NjA5MDM2NTN8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "file icon"
+    },
+    {
+      "id": "doc-thumbnail-image-5",
+      "description": "Image file thumbnail 5",
+      "imageUrl": "https://images.unsplash.com/photo-1506792006437-256b665541e2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGFydHxlbnwwfHx8fDE3NjEyMzM5OTB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "abstract art"
+    },
+    {
+      "id": "doc-thumbnail-image-6",
+      "description": "Image file thumbnail 6",
+      "imageUrl": "https://images.unsplash.com/photo-1531218150217-54595bc2b634?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjaXR5c2NhcGUlMjBuaWdodHxlbnwwfHx8fDE3NjEyMzQwNDN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "cityscape night"
+    },
+    {
+      "id": "doc-thumbnail-image-7",
+      "description": "Image file thumbnail 7",
+      "imageUrl": "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx3aWxkbGlmZSUyMHBob3RvZ3JhcGh5fGVufDB8fHx8MTc2MTIzNDA5NHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "wildlife photography"
+    },
+    {
+      "id": "doc-thumbnail-image-8",
+      "description": "Image file thumbnail 8",
+      "imageUrl": "https://images.unsplash.com/photo-1520207942-581342f27563?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwcm9kdWN0JTIwZGVzaWduJTIwc2tldGNoZXN8ZW58MHx8fHwxNzYxMjM0MTQxfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "product design"
     }
   ]
 }
