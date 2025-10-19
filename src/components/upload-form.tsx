@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -184,7 +185,21 @@ export function UploadForm() {
                                 <FormLabel>Document Type</FormLabel>
                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
-                                    <SelectContent><SelectItem value="Notes">Notes</SelectItem><SelectItem value="Exam Paper">Exam Paper</SelectItem><SelectItem value="Assignment">Assignment</SelectItem></SelectContent>
+                                    <SelectContent>
+                                        <SelectItem value="Notes">Notes</SelectItem>
+                                        <SelectItem value="Exam Paper">Exam Paper</SelectItem>
+                                        <SelectItem value="Assignment">Assignment</SelectItem>
+                                        <SelectItem value="Image">Image</SelectItem>
+                                        <SelectItem value="PPT">PPT</SelectItem>
+                                        <SelectItem value="PDF">PDF</SelectItem>
+                                        <SelectItem value="Word">Word Document</SelectItem>
+                                        <SelectItem value="Lab Manual">Lab Manual</SelectItem>
+                                        <SelectItem value="ZIP">ZIP</SelectItem>
+                                        <SelectItem value="JSON">JSON</SelectItem>
+                                        <SelectItem value="CSV">CSV</SelectItem>
+                                        <SelectItem value="Certificate">Certificate</SelectItem>
+                                        <SelectItem value="Resume">Resume</SelectItem>
+                                    </SelectContent>
                                 </Select><FormMessage />
                             </FormItem>
                         )} />
@@ -267,3 +282,5 @@ export function UploadForm() {
     </Card>
   );
 }
+
+    
