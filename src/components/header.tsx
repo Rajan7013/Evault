@@ -11,7 +11,6 @@ import {
   Home,
   Download,
   Settings,
-  SlidersHorizontal,
   Moon,
   Sun,
   WifiOff,
@@ -27,18 +26,6 @@ import {
 import { UserNav } from '@/components/user-nav';
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Label } from './ui/label';
-import { RadioGroup, RadioGroupItem } from './ui/radio-group';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -79,7 +66,8 @@ export function Header() {
 
   const navLinks = [
     { href: '/', label: 'Home', icon: Home },
-    { href: '/my-documents', label: 'Documents', icon: FileText },
+    { href: '/search', label: 'Search', icon: Search },
+    { href: '/documents', label: 'Documents', icon: FileText },
     { href: '/downloads', label: 'Downloads', icon: Download },
   ];
 
@@ -120,122 +108,9 @@ export function Header() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Search documents..."
+            placeholder="Quick search..."
             className="w-full appearance-none bg-background/80 pl-10 shadow-none md:w-56 lg:w-64 rounded-full transition-all duration-300 focus:w-72 lg:focus:w-80 focus:ring-2 focus:ring-accent"
           />
-           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full text-muted-foreground hover:text-accent hover:bg-accent/10">
-                    <SlidersHorizontal className="h-4 w-4" />
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-80" align="end">
-                <DropdownMenuLabel>Advanced Search</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <div className="p-2 grid gap-4">
-                    <div>
-                        <h4 className='text-sm font-medium mb-2'>Sort By</h4>
-                        <RadioGroup defaultValue="relevance" className="flex gap-4">
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="relevance" id="r1" />
-                                <Label htmlFor="r1">Relevance</Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="popular" id="r2" />
-                                <Label htmlFor="r2">Popularity</Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="recent" id="r3" />
-                                <Label htmlFor="r3">Most Recent</Label>
-                            </div>
-                        </RadioGroup>
-                    </div>
-                    <DropdownMenuSeparator />
-                    <div>
-                        <h4 className='text-sm font-medium mb-2'>Filter by</h4>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label>Document Type</Label>
-                                <Select>
-                                    <SelectTrigger><SelectValue placeholder="Any Type" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Notes">Notes</SelectItem>
-                                        <SelectItem value="Exam Paper">Exam Paper</SelectItem>
-                                        <SelectItem value="Assignment">Assignment</SelectItem>
-                                        <SelectItem value="Image">Image</SelectItem>
-                                        <SelectItem value="PPT">PPT</SelectItem>
-                                        <SelectItem value="PDF">PDF</SelectItem>
-                                        <SelectItem value="Word">Word Document</SelectItem>
-                                        <SelectItem value="Lab Manual">Lab Manual</SelectItem>
-                                        <SelectItem value="ZIP">ZIP</SelectItem>
-                                        <SelectItem value="JSON">JSON</SelectItem>
-                                        <SelectItem value="CSV">CSV</SelectItem>
-                                        <SelectItem value="Certificate">Certificate</SelectItem>
-                                        <SelectItem value="Resume">Resume</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                             <div className="space-y-2">
-                                <Label>Course</Label>
-                                <Select>
-                                    <SelectTrigger><SelectValue placeholder="Any Course" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="B-Tech">B-Tech</SelectItem>
-                                        <SelectItem value="M-Tech">M-Tech</SelectItem>
-                                        <SelectItem value="MBA">MBA</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                             <div className="space-y-2 col-span-2">
-                                <Label>Branch</Label>
-                                <Select>
-                                    <SelectTrigger><SelectValue placeholder="Any Branch" /></SelectTrigger>
-                                     <SelectContent>
-                                        <SelectItem value="Computer Science and Engineering">Computer Science and Engineering (CSE)</SelectItem>
-                                        <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (Artificial Intelligence and Machine Learning)</SelectItem>
-                                        <SelectItem value="CSE (Data Science)">CSE (Data Science)</SelectItem>
-                                        <SelectItem value="CSE (Cyber Security)">CSE (Cyber Security)</SelectItem>
-                                        <SelectItem value="Information Technology">Information Technology (IT)</SelectItem>
-                                        <SelectItem value="Electronics and Communication Engineering">Electronics and Communication Engineering (ECE)</SelectItem>
-                                        <SelectItem value="Electrical and Electronics Engineering">Electrical and Electronics Engineering (EEE)</SelectItem>
-                                        <SelectItem value="Mechanical Engineering">Mechanical Engineering (ME)</SelectItem>
-                                        <SelectItem value="Civil Engineering">Civil Engineering (CE)</SelectItem>
-                                        <SelectItem value="Aeronautical Engineering">Aeronautical Engineering</SelectItem>
-                                        <SelectItem value="Chemical Engineering">Chemical Engineering</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                             <div className="space-y-2">
-                                <Label>Year</Label>
-                                <Select>
-                                    <SelectTrigger><SelectValue placeholder="Any Year" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="1">1</SelectItem>
-                                        <SelectItem value="2">2</SelectItem>
-                                        <SelectItem value="3">3</SelectItem>
-                                        <SelectItem value="4">4</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                              <div className="space-y-2">
-                                <Label>Regulation</Label>
-                                <Select>
-                                    <SelectTrigger><SelectValue placeholder="Any Regulation" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="R23">R23</SelectItem>
-                                        <SelectItem value="R25">R25</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                 <DropdownMenuSeparator />
-                 <DropdownMenuItem>
-                    <Button className="w-full">Apply Filters</Button>
-                 </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
         </div>
         <Button asChild className="hidden md:flex bg-secondary hover:bg-secondary/80 text-secondary-foreground shadow-md hover:shadow-lg hover:shadow-secondary/30">
           <Link href="/upload">
