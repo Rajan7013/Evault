@@ -1,3 +1,64 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "user-avatar-1",
+      "description": "User avatar",
+      "imageUrl": "https://images.unsplash.com/photo-1695470667338-e7e8608ff048?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxwZXJzb24lMjBmYWNlfGVufDB8fHx8MTc2MDg1NDQyOXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person face"
+    },
+    {
+      "id": "user-avatar-2",
+      "description": "User avatar",
+      "imageUrl": "https://images.unsplash.com/photo-1693039537350-3bba6975add7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxwZXJzb24lMjBmYWNlfGVufDB8fHx8MTc2MDg1NDQyOXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person face"
+    },
+    {
+      "id": "user-avatar-3",
+      "description": "User avatar",
+      "imageUrl": "https://images.unsplash.com/photo-1521146764736-56c929d59c83?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxwZXJzb24lMjBmYWNlfGVufDB8fHx8MTc2MDg1NDQyOXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person face"
+    },
+    {
+      "id": "user-avatar-4",
+      "description": "User avatar",
+      "imageUrl": "https://images.unsplash.com/photo-1710974481447-fb001ad9ad5a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxwZXJzb24lMjBmYWNlfGVufDB8fHx8MTc2MDg1NDQyOXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person face"
+    },
+    {
+      "id": "doc-thumbnail-pdf",
+      "description": "PDF document thumbnail",
+      "imageUrl": "https://images.unsplash.com/photo-1696952384817-3d09eb983833?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxkb2N1bWVudCUyMHBhcGVyfGVufDB8fHx8MTc2MDg0MzM3NHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "document paper"
+    },
+    {
+      "id": "doc-thumbnail-ppt",
+      "description": "PPT document thumbnail",
+      "imageUrl": "https://images.unsplash.com/photo-1590098563176-07884b06d7f7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwcmVzZW50YXRpb24lMjBzbGlkZXxlbnwwfHx8fDE3NjA4NzI1MTF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "presentation slide"
+    },
+    {
+      "id": "doc-thumbnail-word",
+      "description": "Word document thumbnail",
+      "imageUrl": "https://images.unsplash.com/photo-1760109183370-7127520f32c9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHx0ZXh0JTIwZG9jdW1lbnR8ZW58MHx8fHwxNzYwOTAzNjUzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "text document"
+    },
+    {
+      "id": "doc-thumbnail-image",
+      "description": "Image file thumbnail",
+      "imageUrl": "https://images.unsplash.com/photo-1679855928053-1efa68c35713?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxhYnN0cmFjdCUyMHBob3RvfGVufDB8fHx8MTc2MDkwMzY1M3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "abstract photo"
+    },
+    {
+      "id": "doc-thumbnail-zip",
+      "description": "Zip file thumbnail",
+      "imageUrl": "https://images.unsplash.com/photo-1661851865232-8342b2fd5d48?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxhcmNoaXZlJTIwZm9sZGVyfGVufDB8fHx8MTc2MDkwMzY1M3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "archive folder"
+    },
+    {
+      "id": "doc-thumbnail-default",
+      "description": "Default document thumbnail",
+      "imageUrl": "https://images.unsplash.com/photo-1704642526738-fc66db024fd1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxmaWxlJTIwaWNvbnxlbnwwfHx8fDE3NjA5MDM2NTN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "file icon"
+    }
+  ]
 }

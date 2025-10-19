@@ -1,0 +1,267 @@
+'use client';
+
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { X, WandSparkles, Loader2 } from 'lucide-react';
+import { suggestDocumentTags } from '@/ai/flows/suggest-document-tags';
+import { useToast } from '@/hooks/use-toast';
+
+const formSchema = z.object({
+  title: z.string().min(5, 'Title must be at least 5 characters long.'),
+  description: z.string().min(10, 'Description must be at least 10 characters long.'),
+  regulation: z.string().nonempty('Regulation is required.'),
+  course: z.string().nonempty('Course is required.'),
+  branch: z.string().nonempty('Branch is required.'),
+  year: z.string().nonempty('Year is required.'),
+  semester: z.string().nonempty('Semester is required.'),
+  subject: z.string().nonempty('Subject Name is required.'),
+  subjectCode: z.string().nonempty('Subject Code is required.'),
+  documentType: z.string().nonempty('Document type is required.'),
+  file: z.any().refine(files => files?.length > 0, 'File is required.'),
+});
+
+export function UploadForm() {
+  const [tags, setTags] = useState<string[]>([]);
+  const [newTag, setNewTag] = useState('');
+  const [isSuggesting, setIsSuggesting] = useState(false);
+  const { toast } = useToast();
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      title: '',
+      description: '',
+      regulation: '',
+      course: '',
+      branch: '',
+      year: '',
+      semester: '',
+      subject: '',
+      subjectCode: '',
+      documentType: '',
+    },
+  });
+
+  const handleSuggestTags = async () => {
+    const documentContent = form.getValues('description');
+    if (!documentContent) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Please enter a description to suggest tags.',
+      });
+      return;
+    }
+    setIsSuggesting(true);
+    try {
+      const result = await suggestDocumentTags({ documentContent });
+      setTags(prev => [...new Set([...prev, ...result.tags])]);
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'AI Error',
+        description: 'Failed to suggest tags. Please try again.',
+      });
+    } finally {
+      setIsSuggesting(false);
+    }
+  };
+
+  const handleAddTag = () => {
+    if (newTag.trim() !== '' && !tags.includes(newTag.trim())) {
+      setTags([...tags, newTag.trim()]);
+      setNewTag('');
+    }
+  };
+
+  const handleRemoveTag = (tagToRemove: string) => {
+    setTags(tags.filter(tag => tag !== tagToRemove));
+  };
+  
+  function onSubmit(values: z.infer<typeof formSchema>) {
+    console.log({ ...values, tags });
+    toast({
+        title: 'Success!',
+        description: 'Your document has been uploaded.',
+      });
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Document Details</CardTitle>
+        <CardDescription>Fill out the form below to upload your document.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-8">
+                    <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Document Title</FormLabel>
+                        <FormControl>
+                            <Input placeholder="e.g., Advanced Algorithms Lecture Notes" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <FormField control={form.control} name="regulation" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Regulation</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
+                                    <SelectContent><SelectItem value="R23">R23</SelectItem><SelectItem value="R25">R25</SelectItem></SelectContent>
+                                </Select><FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="course" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Course</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
+                                    <SelectContent><SelectItem value="B-Tech">B-Tech</SelectItem><SelectItem value="M-Tech">M-Tech</SelectItem><SelectItem value="MBA">MBA</SelectItem></SelectContent>
+                                </Select><FormMessage />
+                            </FormItem>
+                        )} />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <FormField control={form.control} name="branch" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Branch</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
+                                    <SelectContent><SelectItem value="Computer Science">Computer Science</SelectItem><SelectItem value="Electrical">Electrical</SelectItem><SelectItem value="Mechanical">Mechanical</SelectItem></SelectContent>
+                                </Select><FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="year" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Year</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
+                                    <SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent>
+                                </Select><FormMessage />
+                            </FormItem>
+                        )} />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <FormField control={form.control} name="semester" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Semester</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
+                                    <SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem></SelectContent>
+                                </Select><FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="documentType" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Document Type</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
+                                    <SelectContent><SelectItem value="Notes">Notes</SelectItem><SelectItem value="Exam Paper">Exam Paper</SelectItem><SelectItem value="Assignment">Assignment</SelectItem></SelectContent>
+                                </Select><FormMessage />
+                            </FormItem>
+                        )} />
+                    </div>
+                     <div className="grid grid-cols-2 gap-4">
+                        <FormField control={form.control} name="subject" render={({ field }) => (
+                            <FormItem><FormLabel>Subject Name</FormLabel><FormControl><Input placeholder="e.g., Data Structures" {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        <FormField control={form.control} name="subjectCode" render={({ field }) => (
+                            <FormItem><FormLabel>Subject Code</FormLabel><FormControl><Input placeholder="e.g., CS201" {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                    </div>
+                </div>
+
+                <div className="space-y-8">
+                     <FormField
+                        control={form.control}
+                        name="description"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Description</FormLabel>
+                            <FormControl>
+                                <Textarea placeholder="A brief description of the document's content." className="min-h-[200px]" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <div>
+                        <FormLabel>Tags</FormLabel>
+                        <div className="flex items-center gap-2 mt-2">
+                            <Input
+                            placeholder="Add a tag"
+                            value={newTag}
+                            onChange={(e) => setNewTag(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
+                            />
+                            <Button type="button" variant="outline" onClick={handleAddTag}>Add</Button>
+                            <Button type="button" onClick={handleSuggestTags} disabled={isSuggesting}>
+                            {isSuggesting ? (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                                <WandSparkles className="mr-2 h-4 w-4" />
+                            )}
+                            Suggest
+                            </Button>
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                        {tags.map((tag) => (
+                            <Badge key={tag} variant="secondary" className="text-sm">
+                            {tag}
+                            <button type="button" className="ml-2" onClick={() => handleRemoveTag(tag)}>
+                                <X className="h-3 w-3" />
+                            </button>
+                            </Badge>
+                        ))}
+                        </div>
+                    </div>
+
+                    <FormField
+                        control={form.control}
+                        name="file"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Document File</FormLabel>
+                            <FormControl>
+                                <Input type="file" onChange={(e) => field.onChange(e.target.files)} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
+            </div>
+
+            <Button type="submit" size="lg" className="w-full bg-accent hover:bg-accent/80 text-accent-foreground">Upload Document</Button>
+          </form>
+        </Form>
+      </CardContent>
+    </Card>
+  );
+}
