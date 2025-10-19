@@ -3,22 +3,29 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const authCookie = request.cookies.get('firebaseAuth');
 
   const publicRoutes = ['/login', '/signup', '/forgot-password'];
-  
-  // Allow access to public routes
-  if (publicRoutes.some(path => pathname.startsWith(path))) {
+  const isPublicRoute = publicRoutes.some(path => pathname.startsWith(path));
+
+  // If user is authenticated
+  if (authCookie) {
+    // If they try to access a public route (like login), redirect them to the home page
+    if (isPublicRoute) {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+    // Otherwise, let them proceed
     return NextResponse.next();
   }
 
-  // Check for auth cookie
-  const authCookie = request.cookies.get('firebaseAuth');
-
-  if (!authCookie) {
-    // Redirect to login if not authenticated
+  // If user is not authenticated
+  // and trying to access a protected route
+  if (!isPublicRoute) {
+    // Redirect them to the login page
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
+  // If user is not authenticated and is on a public route, let them proceed
   return NextResponse.next();
 }
 
