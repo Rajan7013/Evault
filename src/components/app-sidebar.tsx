@@ -7,9 +7,9 @@ import { Label } from './ui/label';
 
 export function AppSidebar() {
   return (
-    <div className="flex h-full max-h-screen flex-col gap-2 bg-card">
+    <div className="flex h-full max-h-screen flex-col gap-2 bg-card/50">
       <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
-        <Link href="/" className="flex items-center gap-3 font-headline text-xl font-bold text-primary">
+        <Link href="/" className="flex items-center gap-3 font-headline text-2xl font-bold text-primary">
           <BookCopy className="h-7 w-7" />
           <span className="">AcadeShare</span>
         </Link>

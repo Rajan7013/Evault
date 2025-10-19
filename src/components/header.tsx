@@ -1,3 +1,5 @@
+'use client';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   PanelLeft,
@@ -13,10 +15,24 @@ import {
 } from '@/components/ui/sheet';
 import { UserNav } from '@/components/user-nav';
 import { AppSidebar } from './app-sidebar';
+import { cn } from '@/lib/utils';
 
 export function Header() {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 10);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   return (
-    <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6 sticky top-0 z-30 shadow-md">
+    <header className={cn(
+      "flex items-center gap-4 border-b bg-card/50 px-4 lg:px-6 sticky top-0 z-30 transition-all duration-300 backdrop-blur-sm",
+      scrolled ? "h-14 lg:h-[60px] shadow-lg shadow-primary/10" : "h-16 lg:h-[70px]"
+      )}>
       <Sheet>
         <SheetTrigger asChild>
           <Button
@@ -28,7 +44,7 @@ export function Header() {
             <span className="sr-only">Toggle navigation menu</span>
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="flex flex-col p-0 bg-card">
+        <SheetContent side="left" className="flex flex-col p-0 bg-card/80">
           <AppSidebar />
         </SheetContent>
       </Sheet>
@@ -39,7 +55,7 @@ export function Header() {
             <Input
               type="search"
               placeholder="Search documents..."
-              className="w-full appearance-none bg-background pl-10 shadow-none md:w-2/3 lg:w-1/3 rounded-full focus:ring-accent focus:ring-2"
+              className="w-full appearance-none bg-background/80 pl-10 shadow-none md:w-2/3 lg:w-1/3 rounded-full focus:ring-accent focus:ring-2"
             />
           </div>
         </form>

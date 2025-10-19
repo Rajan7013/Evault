@@ -46,7 +46,7 @@ export function DocumentCard({ document }: DocumentCardProps) {
                 }>{document.documentType}</Badge>
             </div>
           </div>
-          <CardTitle className="text-lg font-semibold leading-tight h-12 overflow-hidden text-foreground">{document.title}</CardTitle>
+          <CardTitle className="text-lg font-semibold leading-tight h-12 overflow-hidden text-foreground group-hover:text-primary transition-colors">{document.title}</CardTitle>
           <CardDescription className="flex items-center gap-2 text-sm pt-2 text-muted-foreground">
             <Avatar className="h-6 w-6">
               <AvatarImage src={document.uploader.avatarUrl} />

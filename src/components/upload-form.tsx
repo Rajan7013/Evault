@@ -99,13 +99,15 @@ export function UploadForm() {
     toast({
         title: 'Success!',
         description: 'Your document has been uploaded.',
+        variant: 'default',
+        className: 'bg-vibrant-green text-white',
       });
   }
 
   return (
-    <Card>
+    <Card className="shadow-2xl shadow-primary/10">
       <CardHeader>
-        <CardTitle>Document Details</CardTitle>
+        <CardTitle className="font-headline text-2xl">Document Details</CardTitle>
         <CardDescription>Fill out the form below to upload your document.</CardDescription>
       </CardHeader>
       <CardContent>
@@ -258,7 +260,7 @@ export function UploadForm() {
                 </div>
             </div>
 
-            <Button type="submit" size="lg" className="w-full bg-accent hover:bg-accent/80 text-accent-foreground">Upload Document</Button>
+            <Button type="submit" size="lg" className="w-full bg-primary hover:bg-primary/80 text-primary-foreground text-lg font-bold">Upload Document</Button>
           </form>
         </Form>
       </CardContent>

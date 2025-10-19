@@ -26,7 +26,6 @@ export function DocumentView({ document }: DocumentViewProps) {
 
   const getFileViewer = () => {
     const { documentType, fileUrl, thumbnailUrl, title } = document;
-    const isEmbeddablePdf = ['PDF', 'Exam Paper', 'Notes'].includes(documentType);
 
     if (documentType === 'Image') {
       return (
@@ -53,7 +52,7 @@ export function DocumentView({ document }: DocumentViewProps) {
         );
     }
 
-    if (isEmbeddablePdf) {
+    if (documentType === 'PDF' || documentType === 'Exam Paper' || documentType === 'Notes') {
         return (
             <iframe
             src={fileUrl}
@@ -99,7 +98,7 @@ export function DocumentView({ document }: DocumentViewProps) {
       </div>
 
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10">
-        <div className="flex items-center gap-2 rounded-full bg-card/80 p-2 shadow-2xl backdrop-blur-md">
+        <div className="flex items-center gap-2 rounded-full bg-card/80 p-2 shadow-2xl shadow-primary/20 backdrop-blur-md">
           <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
             <ThumbsUp className="h-6 w-6" />
           </Button>
