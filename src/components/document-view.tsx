@@ -68,7 +68,7 @@ export function DocumentView({ document }: DocumentViewProps) {
     if (documentType === 'Image') {
       return (
         <div 
-          className="relative w-full h-full overflow-hidden cursor-grab"
+          className="relative w-full h-full overflow-hidden cursor-grab active:cursor-grabbing"
           ref={imageRef}
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
@@ -156,88 +156,85 @@ export function DocumentView({ document }: DocumentViewProps) {
           </Link>
         </Button>
       </div>
+      
+      <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2 rounded-full bg-card/80 p-2 shadow-2xl shadow-primary/20 backdrop-blur-md">
+          <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
+              <ThumbsUp className="h-6 w-6" />
+          </Button>
 
-      <div className="absolute bottom-6 right-6 z-10">
-        <div className="flex flex-col items-end gap-2">
-            {document.documentType === 'Image' && (
-                <div className="flex items-center gap-2 rounded-full bg-card/80 p-2 shadow-2xl shadow-primary/20 backdrop-blur-md">
-                    <Button variant="ghost" onClick={() => setScale(s => Math.min(s + 0.2, 5))} className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
-                        <ZoomIn className="h-6 w-6" />
-                    </Button>
-                    <Button variant="ghost" onClick={() => setScale(s => Math.max(s - 0.2, 0.5))} className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
-                        <ZoomOut className="h-6 w-6" />
-                    </Button>
-                     <Button variant="ghost" onClick={resetZoom} className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
-                        <SearchX className="h-6 w-6" />
-                    </Button>
-                </div>
-            )}
-            <div className="flex items-center gap-2 rounded-full bg-card/80 p-2 shadow-2xl shadow-primary/20 backdrop-blur-md">
-                <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
-                    <ThumbsUp className="h-6 w-6" />
-                </Button>
+          <Sheet>
+              <SheetTrigger asChild>
+              <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
+                  <MessageSquare className="h-6 w-6" />
+              </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="flex flex-col bg-card border-l-border">
+              <SheetHeader>
+                  <SheetTitle className="flex items-center gap-2 text-foreground">
+                  <MessageSquare className="w-5 h-5" />
+                  Comments ({document.comments.length})
+                  </SheetTitle>
+              </SheetHeader>
+              <div className="flex-1 flex flex-col justify-between">
+                  <ScrollArea className="flex-1 pr-4 -mr-4">
+                  <div className="space-y-6 py-4">
+                      {document.comments.length > 0 ? (
+                      document.comments.map((comment) => (
+                          <div key={comment.id} className="flex gap-4">
+                          <Avatar>
+                              <AvatarImage src={comment.user.avatarUrl} />
+                              <AvatarFallback>{comment.user.name.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                              <p className="font-semibold text-foreground">{comment.user.name}</p>
+                              <p className="text-xs text-muted-foreground">
+                                  {format(new Date(comment.createdAt), 'MMM d, yyyy')}
+                              </p>
+                              </div>
+                              <p className="text-muted-foreground mt-1">{comment.text}</p>
+                          </div>
+                          </div>
+                      ))
+                      ) : (
+                      <p className="text-muted-foreground text-center py-8">No comments yet.</p>
+                      )}
+                  </div>
+                  </ScrollArea>
+                  <div className="mt-auto pt-4 border-t">
+                  <div className="flex gap-2">
+                      <Avatar>
+                      <AvatarImage src={document.uploader.avatarUrl} />
+                      <AvatarFallback>{document.uploader.name.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <Textarea placeholder="Add a comment..." className="flex-1 bg-input text-foreground"/>
+                  </div>
+                  <Button className="mt-2 w-full">Post Comment</Button>
+                  </div>
+              </div>
+              </SheetContent>
+          </Sheet>
 
-                <Sheet>
-                    <SheetTrigger asChild>
-                    <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
-                        <MessageSquare className="h-6 w-6" />
-                    </Button>
-                    </SheetTrigger>
-                    <SheetContent side="right" className="flex flex-col bg-card border-l-border">
-                    <SheetHeader>
-                        <SheetTitle className="flex items-center gap-2 text-foreground">
-                        <MessageSquare className="w-5 h-5" />
-                        Comments ({document.comments.length})
-                        </SheetTitle>
-                    </SheetHeader>
-                    <div className="flex-1 flex flex-col justify-between">
-                        <ScrollArea className="flex-1 pr-4 -mr-4">
-                        <div className="space-y-6 py-4">
-                            {document.comments.length > 0 ? (
-                            document.comments.map((comment) => (
-                                <div key={comment.id} className="flex gap-4">
-                                <Avatar>
-                                    <AvatarImage src={comment.user.avatarUrl} />
-                                    <AvatarFallback>{comment.user.name.charAt(0)}</AvatarFallback>
-                                </Avatar>
-                                <div className="flex-1">
-                                    <div className="flex items-center gap-2">
-                                    <p className="font-semibold text-foreground">{comment.user.name}</p>
-                                    <p className="text-xs text-muted-foreground">
-                                        {format(new Date(comment.createdAt), 'MMM d, yyyy')}
-                                    </p>
-                                    </div>
-                                    <p className="text-muted-foreground mt-1">{comment.text}</p>
-                                </div>
-                                </div>
-                            ))
-                            ) : (
-                            <p className="text-muted-foreground text-center py-8">No comments yet.</p>
-                            )}
-                        </div>
-                        </ScrollArea>
-                        <div className="mt-auto pt-4 border-t">
-                        <div className="flex gap-2">
-                            <Avatar>
-                            <AvatarImage src={document.uploader.avatarUrl} />
-                            <AvatarFallback>{document.uploader.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <Textarea placeholder="Add a comment..." className="flex-1 bg-input text-foreground"/>
-                        </div>
-                        <Button className="mt-2 w-full">Post Comment</Button>
-                        </div>
-                    </div>
-                    </SheetContent>
-                </Sheet>
-
-                <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent" asChild>
-                    <a href={document.fileUrl} target="_blank" rel="noopener noreferrer">
-                    <Download className="h-6 w-6" />
-                    </a>
-                </Button>
-            </div>
-        </div>
+          <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent" asChild>
+              <a href={document.fileUrl} target="_blank" rel="noopener noreferrer">
+              <Download className="h-6 w-6" />
+              </a>
+          </Button>
       </div>
+
+      {document.documentType === 'Image' && (
+          <div className="absolute bottom-4 right-4 z-10 flex items-center gap-2 rounded-full bg-card/80 p-2 shadow-2xl shadow-primary/20 backdrop-blur-md">
+              <Button variant="ghost" onClick={() => setScale(s => Math.min(s + 0.2, 5))} className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
+                  <ZoomIn className="h-6 w-6" />
+              </Button>
+              <Button variant="ghost" onClick={() => setScale(s => Math.max(s - 0.2, 0.5))} className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
+                  <ZoomOut className="h-6 w-6" />
+              </Button>
+                <Button variant="ghost" onClick={resetZoom} className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
+                  <SearchX className="h-6 w-6" />
+              </Button>
+          </div>
+      )}
     </div>
   );
 }
