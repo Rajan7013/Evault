@@ -34,8 +34,8 @@ const formSchema = z.object({
   regulation: z.string().nonempty('Regulation is required.'),
   course: z.string().nonempty('Course is required.'),
   branch: z.string().nonempty('Branch is required.'),
-  year: z.string().nonempty('Year is required.'),
-  semester: z.string().nonempty('Semester is required.'),
+  year: z.preprocess((val) => Number(val), z.number({ required_error: "Year is required."}).min(1)),
+  semester: z.preprocess((val) => Number(val), z.number({ required_error: "Semester is required."}).min(1)),
   subject: z.string().nonempty('Subject Name is required.'),
   subjectCode: z.string().nonempty('Subject Code is required.'),
   documentType: z.string().nonempty('Document type is required.'),
@@ -63,8 +63,6 @@ export function UploadForm() {
       regulation: '',
       course: '',
       branch: '',
-      year: '',
-      semester: '',
       subject: '',
       subjectCode: '',
       documentType: '',
@@ -141,8 +139,6 @@ export function UploadForm() {
           
           const docData = {
             ...values,
-            year: Number(values.year),
-            semester: Number(values.semester),
             tags: [...tags, values.subject.toLowerCase(), values.course.toLowerCase(), values.branch.toLowerCase(), values.documentType.toLowerCase()],
             fileUrl,
             thumbnailUrl,
@@ -277,7 +273,7 @@ export function UploadForm() {
                         <FormField control={form.control} name="year" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Year</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isUploading}>
+                                <Select onValueChange={field.onChange} defaultValue={String(field.value)} disabled={isUploading}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent>
                                 </Select><FormMessage />
@@ -297,7 +293,7 @@ export function UploadForm() {
                         <FormField control={form.control} name="semester" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Semester</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isUploading}>
+                                <Select onValueChange={field.onChange} defaultValue={String(field.value)} disabled={isUploading}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem></SelectContent>
                                 </Select><FormMessage />
