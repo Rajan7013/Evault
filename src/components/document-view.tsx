@@ -25,7 +25,7 @@ interface DocumentViewProps {
 export function DocumentView({ document }: DocumentViewProps) {
 
   const getFileViewer = () => {
-    const { documentType, fileUrl, thumbnailUrl, title } = document;
+    const { documentType, fileUrl, title } = document;
 
     if (documentType === 'Image') {
       return (
@@ -63,15 +63,17 @@ export function DocumentView({ document }: DocumentViewProps) {
     }
     
     return (
-        <div className="w-full h-full flex flex-col items-center justify-center bg-gray-800 text-white">
+        <div className="w-full h-full flex flex-col items-center justify-center bg-gray-800 text-white p-8 text-center">
             <Image
-                src={thumbnailUrl}
+                src={document.thumbnailUrl}
                 alt={title}
                 width={400}
                 height={300}
                 className="rounded-lg object-cover"
+                data-ai-hint={document.thumbnailHint}
             />
-            <p className="mt-4 mb-2 text-lg">This file type cannot be previewed directly.</p>
+            <p className="mt-4 mb-2 text-lg font-semibold">This file type cannot be previewed directly.</p>
+            <p className="text-muted-foreground mb-4">Some files, especially from private servers, may have viewing restrictions.</p>
             <Button asChild>
                 <a href={fileUrl} target="_blank" rel="noopener noreferrer">
                     <Download className="mr-2 h-4 w-4" />
@@ -97,7 +99,7 @@ export function DocumentView({ document }: DocumentViewProps) {
         </Button>
       </div>
 
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10">
+      <div className="absolute bottom-6 right-6 z-10">
         <div className="flex items-center gap-2 rounded-full bg-card/80 p-2 shadow-2xl shadow-primary/20 backdrop-blur-md">
           <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
             <ThumbsUp className="h-6 w-6" />
