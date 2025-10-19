@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { LifeBuoy, LogOut, Settings, User } from 'lucide-react';
 
 export function UserNav() {
   const userAvatar = PlaceHolderImages.find(p => p.id === 'user-avatar-1');
@@ -21,8 +22,8 @@ export function UserNav() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-          <Avatar className="h-9 w-9">
+        <Button variant="ghost" className="relative h-9 w-9 rounded-full">
+          <Avatar className="h-9 w-9 border-2 border-transparent hover:border-accent transition-colors">
             <AvatarImage src={userAvatar?.imageUrl} alt="@shadcn" data-ai-hint={userAvatar?.imageHint} />
             <AvatarFallback>U</AvatarFallback>
           </Avatar>
@@ -40,18 +41,22 @@ export function UserNav() {
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem>
-            Profile
+            <User className="mr-2" />
+            <span>Profile</span>
           </DropdownMenuItem>
           <DropdownMenuItem>
-            My Documents
+            <Settings className="mr-2" />
+            <span>Settings</span>
           </DropdownMenuItem>
           <DropdownMenuItem>
-            Settings
+            <LifeBuoy className="mr-2" />
+            <span>Support</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem>
-          Log out
+          <LogOut className="mr-2" />
+          <span>Log out</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

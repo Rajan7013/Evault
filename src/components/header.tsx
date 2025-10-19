@@ -6,6 +6,8 @@ import {
   PanelLeft,
   Search,
   Upload,
+  FileText,
+  Bell,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -32,30 +34,32 @@ export function Header() {
   }, []);
 
   const navLinks = [
-    { href: '/', label: 'Browse Documents', icon: BookCopy },
-    { href: '/upload', label: 'Upload Document', icon: Upload },
+    { href: '/', label: 'Browse', icon: BookCopy },
+    { href: '/my-documents', label: 'My Documents', icon: FileText },
   ];
 
   return (
     <header className={cn(
-      "flex items-center gap-4 border-b bg-card/80 px-4 lg:px-6 sticky top-0 z-30 transition-all duration-300 backdrop-blur-sm",
-      scrolled ? "h-14 lg:h-[60px] shadow-lg shadow-primary/10" : "h-16 lg:h-[70px]"
+      "sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-card/80 px-4 transition-all duration-300 backdrop-blur-sm lg:h-[70px] lg:px-6",
+      scrolled ? "shadow-lg shadow-primary/10" : ""
     )}>
-      <div className="flex h-14 items-center px-4 lg:px-6">
-        <Link href="/" className="flex items-center gap-3 font-headline text-2xl font-bold text-primary">
+      <div className="flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-3 font-headline text-2xl font-bold text-primary transition-transform hover:scale-105">
           <BookCopy className="h-7 w-7" />
           <span className="hidden md:inline">AcadeShare</span>
         </Link>
       </div>
 
-      <nav className="hidden md:flex items-center gap-6 text-base font-medium">
+      <nav className="ml-6 hidden md:flex items-center gap-1 rounded-full bg-background/50 p-1">
         {navLinks.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
             className={cn(
-              "flex items-center gap-2 transition-colors hover:text-primary",
-              pathname === href ? 'text-primary' : 'text-muted-foreground'
+              "flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors",
+              pathname === href 
+                ? 'bg-primary text-primary-foreground shadow-md' 
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
             )}
           >
             <Icon className="h-5 w-5" />
@@ -71,10 +75,19 @@ export function Header() {
             <Input
               type="search"
               placeholder="Search documents..."
-              className="w-full appearance-none bg-background/80 pl-10 shadow-none md:w-64 lg:w-96 rounded-full focus:ring-accent focus:ring-2"
+              className="w-full appearance-none bg-background/80 pl-10 shadow-none md:w-64 lg:w-80 rounded-full transition-width duration-300 focus:w-72 lg:focus:w-96 focus:ring-2 focus:ring-accent"
             />
           </div>
         </form>
+        <Button asChild className="hidden md:flex bg-secondary hover:bg-secondary/80">
+          <Link href="/upload">
+            <Upload className="h-5 w-5" />
+            Upload
+          </Link>
+        </Button>
+        <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-accent hover:bg-accent/10">
+          <Bell className="h-5 w-5" />
+        </Button>
         <UserNav />
       </div>
 
@@ -90,7 +103,7 @@ export function Header() {
           </Button>
         </SheetTrigger>
         <SheetContent side="left" className="flex flex-col p-0 bg-card/95 border-r-border">
-           <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
+           <div className="flex h-16 items-center border-b px-4 lg:h-[70px] lg:px-6">
               <Link href="/" className="flex items-center gap-3 font-headline text-2xl font-bold text-primary">
                 <BookCopy className="h-7 w-7" />
                 <span>AcadeShare</span>
@@ -110,6 +123,16 @@ export function Header() {
                   {label}
                 </Link>
               ))}
+                <Link
+                  href="/upload"
+                  className={cn(
+                    "flex items-center gap-4 rounded-xl px-3 py-2 transition-all hover:bg-primary/10",
+                    pathname === '/upload' ? 'text-primary bg-primary/10' : 'text-muted-foreground'
+                  )}
+                >
+                  <Upload className="h-5 w-5" />
+                  Upload
+                </Link>
             </nav>
         </SheetContent>
       </Sheet>
