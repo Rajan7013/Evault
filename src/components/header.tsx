@@ -78,7 +78,7 @@ export function Header() {
 
   const navLinks = [
     { href: '/', label: 'Home', icon: Home },
-    { href: '/my-documents', label: 'My Documents', icon: FileText },
+    { href: '/my-documents', label: 'Documents', icon: FileText },
     { href: '/downloads', label: 'Downloads', icon: Download },
   ];
 
