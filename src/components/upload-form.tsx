@@ -84,6 +84,7 @@ export function UploadForm() {
       const result = await suggestDocumentTags({ documentContent });
       setTags(prev => [...new Set([...prev, ...result.tags])]);
     } catch (error) {
+      console.error('AI tag suggestion error:', error);
       toast({
         variant: 'destructive',
         title: 'AI Error',
@@ -129,7 +130,7 @@ export function UploadForm() {
         toast({
             variant: 'destructive',
             title: 'Upload Failed',
-            description: `Storage error: ${error.message}`,
+            description: `Storage error: ${error.code} - ${error.message}`,
         });
       }, 
       () => {
@@ -156,29 +157,30 @@ export function UploadForm() {
           // @ts-ignore
           delete docData.file;
 
-          try {
-            const docRef = await addDoc(collection(firestore, 'documents'), docData);
-            setUploadStatus('success');
-            toast({
-                title: 'Success!',
-                description: 'Your document has been uploaded.',
+          addDoc(collection(firestore, 'documents'), docData)
+            .then((docRef) => {
+              setUploadStatus('success');
+              toast({
+                  title: 'Success!',
+                  description: 'Your document has been uploaded.',
+              });
+              router.push(`/documents/${docRef.id}`);
+            })
+            .catch((error: any) => {
+              console.error("Firestore write failed: ", error);
+              setUploadStatus('error');
+              toast({
+                  variant: 'destructive',
+                  title: 'Database Error',
+                  description: `Could not save document: ${error.message}`,
+              });
             });
-            router.push(`/documents/${docRef.id}`);
-          } catch (error: any) {
-            console.error("Firestore write failed: ", error);
-            setUploadStatus('error');
-            toast({
-                variant: 'destructive',
-                title: 'Upload Failed',
-                description: `Database error: ${error.message}`,
-            });
-          }
         }).catch((error: any) => {
             console.error("Get Download URL failed: ", error);
             setUploadStatus('error');
             toast({
                 variant: 'destructive',
-                title: 'Upload Failed',
+                title: 'Processing Failed',
                 description: `Could not get file URL: ${error.message}`,
             });
         });
