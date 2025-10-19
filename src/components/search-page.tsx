@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { mockDocuments } from '@/lib/mock-data';
-import { SlidersHorizontal, Search } from 'lucide-react';
-import { Card, CardContent } from './ui/card';
+import { Search } from 'lucide-react';
+import { Card } from './ui/card';
 
 export function SearchPage() {
   return (
@@ -21,8 +21,8 @@ export function SearchPage() {
       <Card className="p-4 shadow-lg shadow-primary/10 bg-card/50 border-border/20">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 items-center">
             <Input
-              placeholder="Search by keyword..."
-              className="bg-background/80"
+              placeholder="Search by keyword, subject..."
+              className="bg-background/80 lg:col-span-2"
               icon={<Search className="h-4 w-4 text-muted-foreground" />}
             />
             
@@ -93,6 +93,15 @@ export function SearchPage() {
                     <SelectItem value="4">4th Year</SelectItem>
                 </SelectContent>
             </Select>
+
+             <Select>
+                <SelectTrigger><SelectValue placeholder="Semester: Any" /></SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="any">Any Semester</SelectItem>
+                    <SelectItem value="1">1st Semester</SelectItem>
+                    <SelectItem value="2">2nd Semester</SelectItem>
+                </SelectContent>
+            </Select>
             
             <Select>
                 <SelectTrigger><SelectValue placeholder="Regulation: Any" /></SelectTrigger>
@@ -103,7 +112,7 @@ export function SearchPage() {
                 </SelectContent>
             </Select>
 
-            <Button className="w-full xl:col-start-5">
+            <Button className="w-full xl:col-span-2">
                 <Search className="mr-2 h-4 w-4" />
                 Apply Filters
             </Button>
