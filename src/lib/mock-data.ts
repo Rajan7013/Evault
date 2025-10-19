@@ -18,7 +18,7 @@ export const mockUsers: User[] = [
 
 export const mockComments: Comment[] = [
     { id: 'c1', text: 'This is incredibly helpful, thank you!', user: mockUsers[1], createdAt: '2024-05-20T10:00:00Z' },
-    { id: 'c2', text: 'Could you clarify the section on quantum mechanics?', user: mockUsers[2], createdAt: '2024-5-20T11:30:00Z' },
+    { id: 'c2', text: 'Could you clarify the section on quantum mechanics?', user: mockUsers[2], createdAt: '2024-05-20T11:30:00Z' },
 ];
 
 export const mockDocuments: Document[] = [
@@ -418,7 +418,7 @@ export const mockDocuments: Document[] = [
     hearts: 10,
     smiles: 5,
     comments: [],
-    fileUrl: 'https://images.unsplash.com/photo-1512295767273-b684ac7e583d',
+    fileUrl: 'https://images.unsplash.com/photo-1512756290469-ec264b7fbf87',
     thumbnailUrl: findImage('doc-thumbnail-image-4').url,
     thumbnailHint: findImage('doc-thumbnail-image-4').hint,
   },
@@ -523,3 +523,5 @@ export const mockDocuments: Document[] = [
     thumbnailHint: findImage('doc-thumbnail-ppt-4').hint,
   },
 ];
+
+    
