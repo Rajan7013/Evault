@@ -1,0 +1,29 @@
+
+'use client';
+
+import { useMemo, type ReactNode } from 'react';
+import { FirebaseProvider } from './provider';
+import { initializeFirebase } from '.';
+
+/**
+ * Provides the Firebase app, auth, and firestore instances to the component tree, for use in client components.
+ * This provider should be used at the root of the app.
+ * @param props The provider props.
+ * @returns The provider component.
+ */
+export function FirebaseClientProvider({ children }: { children: ReactNode }) {
+  const { firebaseApp, auth, firestore } = useMemo(
+    () => initializeFirebase(),
+    [],
+  );
+
+  return (
+    <FirebaseProvider
+      firebaseApp={firebaseApp}
+      auth={auth}
+      firestore={firestore}
+    >
+      {children}
+    </FirebaseProvider>
+  );
+}
