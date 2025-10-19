@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -150,12 +151,12 @@ export function UploadForm() {
 
         router.push(`/documents/${docRef.id}`);
 
-    } catch (error) {
+    } catch (error: any) {
         console.error("Upload failed: ", error);
         toast({
             variant: 'destructive',
             title: 'Upload Failed',
-            description: 'There was an error uploading your document. Please try again.',
+            description: `There was an error uploading your document: ${error.message}`,
         });
     } finally {
         setIsUploading(false);
