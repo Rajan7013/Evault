@@ -35,9 +35,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Checkbox } from './ui/checkbox';
 import { Label } from './ui/label';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -128,13 +129,13 @@ export function Header() {
                     <SlidersHorizontal className="h-4 w-4" />
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-64" align="end">
+            <DropdownMenuContent className="w-80" align="end">
                 <DropdownMenuLabel>Advanced Search</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <div className="p-2 space-y-4">
+                <div className="p-2 grid gap-4">
                     <div>
                         <h4 className='text-sm font-medium mb-2'>Sort By</h4>
-                        <RadioGroup defaultValue="relevance">
+                        <RadioGroup defaultValue="relevance" className="flex gap-4">
                             <div className="flex items-center space-x-2">
                                 <RadioGroupItem value="relevance" id="r1" />
                                 <Label htmlFor="r1">Relevance</Label>
@@ -151,18 +152,81 @@ export function Header() {
                     </div>
                     <DropdownMenuSeparator />
                     <div>
-                        <h4 className='text-sm font-medium mb-2'>Filter by Type</h4>
-                        <div className="flex items-center space-x-2">
-                            <Checkbox id="terms1" />
-                            <Label htmlFor="terms1">PDF</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <Checkbox id="terms2" />
-                            <Label htmlFor="terms2">PPT</Label>
-                        </div>
-                         <div className="flex items-center space-x-2">
-                            <Checkbox id="terms3" />
-                            <Label htmlFor="terms3">Notes</Label>
+                        <h4 className='text-sm font-medium mb-2'>Filter by</h4>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label>Document Type</Label>
+                                <Select>
+                                    <SelectTrigger><SelectValue placeholder="Any Type" /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Notes">Notes</SelectItem>
+                                        <SelectItem value="Exam Paper">Exam Paper</SelectItem>
+                                        <SelectItem value="Assignment">Assignment</SelectItem>
+                                        <SelectItem value="Image">Image</SelectItem>
+                                        <SelectItem value="PPT">PPT</SelectItem>
+                                        <SelectItem value="PDF">PDF</SelectItem>
+                                        <SelectItem value="Word">Word Document</SelectItem>
+                                        <SelectItem value="Lab Manual">Lab Manual</SelectItem>
+                                        <SelectItem value="ZIP">ZIP</SelectItem>
+                                        <SelectItem value="JSON">JSON</SelectItem>
+                                        <SelectItem value="CSV">CSV</SelectItem>
+                                        <SelectItem value="Certificate">Certificate</SelectItem>
+                                        <SelectItem value="Resume">Resume</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                             <div className="space-y-2">
+                                <Label>Course</Label>
+                                <Select>
+                                    <SelectTrigger><SelectValue placeholder="Any Course" /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="B-Tech">B-Tech</SelectItem>
+                                        <SelectItem value="M-Tech">M-Tech</SelectItem>
+                                        <SelectItem value="MBA">MBA</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                             <div className="space-y-2 col-span-2">
+                                <Label>Branch</Label>
+                                <Select>
+                                    <SelectTrigger><SelectValue placeholder="Any Branch" /></SelectTrigger>
+                                     <SelectContent>
+                                        <SelectItem value="Computer Science and Engineering">Computer Science and Engineering (CSE)</SelectItem>
+                                        <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (Artificial Intelligence and Machine Learning)</SelectItem>
+                                        <SelectItem value="CSE (Data Science)">CSE (Data Science)</SelectItem>
+                                        <SelectItem value="CSE (Cyber Security)">CSE (Cyber Security)</SelectItem>
+                                        <SelectItem value="Information Technology">Information Technology (IT)</SelectItem>
+                                        <SelectItem value="Electronics and Communication Engineering">Electronics and Communication Engineering (ECE)</SelectItem>
+                                        <SelectItem value="Electrical and Electronics Engineering">Electrical and Electronics Engineering (EEE)</SelectItem>
+                                        <SelectItem value="Mechanical Engineering">Mechanical Engineering (ME)</SelectItem>
+                                        <SelectItem value="Civil Engineering">Civil Engineering (CE)</SelectItem>
+                                        <SelectItem value="Aeronautical Engineering">Aeronautical Engineering</SelectItem>
+                                        <SelectItem value="Chemical Engineering">Chemical Engineering</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                             <div className="space-y-2">
+                                <Label>Year</Label>
+                                <Select>
+                                    <SelectTrigger><SelectValue placeholder="Any Year" /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="1">1</SelectItem>
+                                        <SelectItem value="2">2</SelectItem>
+                                        <SelectItem value="3">3</SelectItem>
+                                        <SelectItem value="4">4</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                              <div className="space-y-2">
+                                <Label>Regulation</Label>
+                                <Select>
+                                    <SelectTrigger><SelectValue placeholder="Any Regulation" /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="R23">R23</SelectItem>
+                                        <SelectItem value="R25">R25</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
                         </div>
                     </div>
                 </div>
