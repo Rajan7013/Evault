@@ -1,15 +1,14 @@
 
 rules_version = '2';
-
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow reads by anyone.
+    // Allow read access to all files
     match /{allPaths=**} {
       allow read: if true;
     }
     
-    // Allow authenticated users to write to the 'documents' folder.
-    // We can add more specific rules later, e.g., checking file size, type, or matching uploaderId.
+    // Allow write access for authenticated users to the documents folder,
+    // scoped to their own user ID.
     match /documents/{userId}/{allPaths=**} {
       allow write: if request.auth != null && request.auth.uid == userId;
     }

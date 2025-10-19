@@ -112,55 +112,55 @@ export function UploadForm() {
     }
     setIsUploading(true);
 
-    try {
-        const file = values.file[0] as File;
-        const storageRef = ref(storage, `documents/${user.uid}/${Date.now()}-${file.name}`);
-        
-        const uploadResult = await uploadBytes(storageRef, file);
-        const fileUrl = await getDownloadURL(uploadResult.ref);
-        
+    const file = values.file[0] as File;
+    const storageRef = ref(storage, `documents/${user.uid}/${Date.now()}-${file.name}`);
+
+    uploadBytes(storageRef, file)
+      .then(uploadResult => getDownloadURL(uploadResult.ref))
+      .then(async fileUrl => {
         const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/1A1A2E/EAEAEA/png?text=${values.documentType}`;
 
         const docData = {
-            ...values,
-            year: Number(values.year),
-            semester: Number(values.semester),
-            tags: [...tags, values.subject.toLowerCase(), values.course.toLowerCase(), values.branch.toLowerCase(), values.documentType.toLowerCase()],
-            fileUrl,
-            thumbnailUrl,
-            thumbnailHint: "document placeholder",
-            uploadDate: serverTimestamp(),
-            uploaderId: user.uid,
-            uploader: {
-                name: user.displayName,
-                avatarUrl: user.photoURL,
-            },
-            views: 0,
-            downloads: 0,
-            likes: 0,
+          ...values,
+          year: Number(values.year),
+          semester: Number(values.semester),
+          tags: [...tags, values.subject.toLowerCase(), values.course.toLowerCase(), values.branch.toLowerCase(), values.documentType.toLowerCase()],
+          fileUrl,
+          thumbnailUrl,
+          thumbnailHint: "document placeholder",
+          uploadDate: serverTimestamp(),
+          uploaderId: user.uid,
+          uploader: {
+            name: user.displayName,
+            avatarUrl: user.photoURL,
+          },
+          views: 0,
+          downloads: 0,
+          likes: 0,
         };
         // @ts-ignore
         delete docData.file;
 
-        const docRef = await addDoc(collection(firestore, 'documents'), docData);
-
+        return addDoc(collection(firestore, 'documents'), docData);
+      })
+      .then(docRef => {
         toast({
             title: 'Success!',
             description: 'Your document has been uploaded.',
         });
-
         router.push(`/documents/${docRef.id}`);
-
-    } catch (error: any) {
+      })
+      .catch((error: any) => {
         console.error("Upload failed: ", error);
         toast({
             variant: 'destructive',
             title: 'Upload Failed',
-            description: error.message || 'An unknown error occurred during upload. Please check the console for details.',
+            description: error.message || 'An unknown error occurred. Please check the console for details.',
         });
-    } finally {
+      })
+      .finally(() => {
         setIsUploading(false);
-    }
+      });
   }
 
   return (
