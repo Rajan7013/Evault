@@ -24,8 +24,9 @@ import { suggestDocumentTags } from '@/ai/flows/suggest-document-tags';
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirestore, useStorage } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { useRouter } from 'next/navigation';
+import { Progress } from './ui/progress';
 
 const formSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters long.'),
@@ -45,7 +46,8 @@ export function UploadForm() {
   const [tags, setTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState('');
   const [isSuggesting, setIsSuggesting] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadStatus, setUploadStatus] = useState<'idle' | 'uploading' | 'processing' | 'success' | 'error'>('idle');
   const { toast } = useToast();
   const user = useUser();
   const firestore = useFirestore();
@@ -110,58 +112,85 @@ export function UploadForm() {
         toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in to upload.' });
         return;
     }
-    setIsUploading(true);
+    
+    setUploadStatus('uploading');
+    setUploadProgress(0);
 
     const file = values.file[0] as File;
     const storageRef = ref(storage, `documents/${user.uid}/${Date.now()}-${file.name}`);
+    const uploadTask = uploadBytesResumable(storageRef, file);
 
-    uploadBytes(storageRef, file)
-      .then(uploadResult => getDownloadURL(uploadResult.ref))
-      .then(async fileUrl => {
-        const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/1A1A2E/EAEAEA/png?text=${values.documentType}`;
-
-        const docData = {
-          ...values,
-          year: Number(values.year),
-          semester: Number(values.semester),
-          tags: [...tags, values.subject.toLowerCase(), values.course.toLowerCase(), values.branch.toLowerCase(), values.documentType.toLowerCase()],
-          fileUrl,
-          thumbnailUrl,
-          thumbnailHint: "document placeholder",
-          uploadDate: serverTimestamp(),
-          uploaderId: user.uid,
-          uploader: {
-            name: user.displayName,
-            avatarUrl: user.photoURL,
-          },
-          views: 0,
-          downloads: 0,
-          likes: 0,
-        };
-        // @ts-ignore
-        delete docData.file;
-
-        return addDoc(collection(firestore, 'documents'), docData);
-      })
-      .then(docRef => {
-        toast({
-            title: 'Success!',
-            description: 'Your document has been uploaded.',
-        });
-        router.push(`/documents/${docRef.id}`);
-      })
-      .catch((error: any) => {
-        console.error("Upload failed: ", error);
+    uploadTask.on('state_changed', 
+      (snapshot) => {
+        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+        setUploadProgress(progress);
+      }, 
+      (error) => {
+        console.error("Upload failed:", error);
+        setUploadStatus('error');
         toast({
             variant: 'destructive',
             title: 'Upload Failed',
-            description: error.message || 'An unknown error occurred. Please check the console for details.',
+            description: `Storage error: ${error.message}`,
         });
-      })
-      .finally(() => {
-        setIsUploading(false);
-      });
+      }, 
+      () => {
+        setUploadStatus('processing');
+        getDownloadURL(uploadTask.snapshot.ref).then(async (fileUrl) => {
+          const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/1A1A2E/EAEAEA/png?text=${values.documentType}`;
+          
+          const docData = {
+            ...values,
+            year: Number(values.year),
+            semester: Number(values.semester),
+            tags: [...tags, values.subject.toLowerCase(), values.course.toLowerCase(), values.branch.toLowerCase(), values.documentType.toLowerCase()],
+            fileUrl,
+            thumbnailUrl,
+            thumbnailHint: "document placeholder",
+            uploadDate: serverTimestamp(),
+            uploaderId: user.uid,
+            uploader: {
+              name: user.displayName,
+              avatarUrl: user.photoURL,
+            },
+            views: 0,
+            downloads: 0,
+            likes: 0,
+          };
+          // @ts-ignore
+          delete docData.file;
+
+          try {
+            const docRef = await addDoc(collection(firestore, 'documents'), docData);
+            setUploadStatus('success');
+            toast({
+                title: 'Success!',
+                description: 'Your document has been uploaded.',
+            });
+            router.push(`/documents/${docRef.id}`);
+          } catch (error: any) {
+            console.error("Firestore write failed: ", error);
+            setUploadStatus('error');
+            toast({
+                variant: 'destructive',
+                title: 'Upload Failed',
+                description: `Database error: ${error.message}`,
+            });
+          }
+        }).catch((error: any) => {
+            console.error("Get Download URL failed: ", error);
+            setUploadStatus('error');
+            toast({
+                variant: 'destructive',
+                title: 'Upload Failed',
+                description: `Could not get file URL: ${error.message}`,
+            });
+        });
+      }
+    );
   }
+
+  const isUploading = uploadStatus === 'uploading' || uploadStatus === 'processing';
 
   return (
     <Card className="shadow-2xl shadow-primary/10 bg-card/50 border-border/20">
@@ -181,7 +210,7 @@ export function UploadForm() {
                         <FormItem>
                         <FormLabel>Document Title</FormLabel>
                         <FormControl>
-                            <Input placeholder="e.g., Advanced Algorithms Lecture Notes" {...field} />
+                            <Input placeholder="e.g., Advanced Algorithms Lecture Notes" {...field} disabled={isUploading} />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -191,7 +220,7 @@ export function UploadForm() {
                     <FormField control={form.control} name="documentType" render={({ field }) => (
                         <FormItem>
                             <FormLabel>Document Type</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isUploading}>
                                 <FormControl><SelectTrigger><SelectValue placeholder="Select the type of document" /></SelectTrigger></FormControl>
                                 <SelectContent>
                                     <SelectItem value="Notes">Notes</SelectItem>
@@ -216,7 +245,7 @@ export function UploadForm() {
                         <FormField control={form.control} name="course" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Course</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isUploading}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent><SelectItem value="B-Tech">B-Tech</SelectItem><SelectItem value="M-Tech">M-Tech</SelectItem><SelectItem value="MBA">MBA</SelectItem></SelectContent>
                                 </Select><FormMessage />
@@ -225,7 +254,7 @@ export function UploadForm() {
                         <FormField control={form.control} name="branch" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Branch</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isUploading}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent>
                                         <SelectItem value="Computer Science and Engineering">Computer Science and Engineering (CSE)</SelectItem>
@@ -248,7 +277,7 @@ export function UploadForm() {
                         <FormField control={form.control} name="year" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Year</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isUploading}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent>
                                 </Select><FormMessage />
@@ -257,7 +286,7 @@ export function UploadForm() {
                         <FormField control={form.control} name="regulation" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Regulation</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isUploading}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent><SelectItem value="R23">R23</SelectItem><SelectItem value="R25">R25</SelectItem></SelectContent>
                                 </Select><FormMessage />
@@ -268,18 +297,18 @@ export function UploadForm() {
                         <FormField control={form.control} name="semester" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Semester</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isUploading}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem></SelectContent>
                                 </Select><FormMessage />
                             </FormItem>
                         )} />
                          <FormField control={form.control} name="subjectCode" render={({ field }) => (
-                            <FormItem><FormLabel>Subject Code</FormLabel><FormControl><Input placeholder="e.g., CS201" {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Subject Code</FormLabel><FormControl><Input placeholder="e.g., CS201" {...field} disabled={isUploading} /></FormControl><FormMessage /></FormItem>
                         )} />
                     </div>
                      <FormField control={form.control} name="subject" render={({ field }) => (
-                        <FormItem><FormLabel>Subject Name</FormLabel><FormControl><Input placeholder="e.g., Data Structures" {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Subject Name</FormLabel><FormControl><Input placeholder="e.g., Data Structures" {...field} disabled={isUploading} /></FormControl><FormMessage /></FormItem>
                     )} />
                 </div>
 
@@ -291,7 +320,7 @@ export function UploadForm() {
                             <FormItem>
                             <FormLabel>Description</FormLabel>
                             <FormControl>
-                                <Textarea placeholder="A brief description of the document's content." className="min-h-[200px]" {...field} />
+                                <Textarea placeholder="A brief description of the document's content." className="min-h-[200px]" {...field} disabled={isUploading} />
                             </FormControl>
                             <FormMessage />
                             </FormItem>
@@ -305,9 +334,10 @@ export function UploadForm() {
                             value={newTag}
                             onChange={(e) => setNewTag(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
+                            disabled={isUploading}
                             />
-                            <Button type="button" variant="outline" onClick={handleAddTag}>Add</Button>
-                            <Button type="button" variant="secondary" onClick={handleSuggestTags} disabled={isSuggesting}>
+                            <Button type="button" variant="outline" onClick={handleAddTag} disabled={isUploading}>Add</Button>
+                            <Button type="button" variant="secondary" onClick={handleSuggestTags} disabled={isSuggesting || isUploading}>
                             {isSuggesting ? (
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                             ) : (
@@ -320,7 +350,7 @@ export function UploadForm() {
                         {tags.map((tag) => (
                             <Badge key={tag} variant="secondary" className="text-sm">
                             {tag}
-                            <button type="button" className="ml-2 rounded-full text-secondary-foreground/50 hover:text-secondary-foreground transition-colors" onClick={() => handleRemoveTag(tag)}>
+                            <button type="button" className="ml-2 rounded-full text-secondary-foreground/50 hover:text-secondary-foreground transition-colors" onClick={() => handleRemoveTag(tag)} disabled={isUploading}>
                                 <X className="h-3 w-3" />
                             </button>
                             </Badge>
@@ -337,6 +367,7 @@ export function UploadForm() {
                             <FormControl>
                                 <Input type="file" onChange={(e) => field.onChange(e.target.files)} 
                                 className="file:bg-primary file:text-primary-foreground hover:file:bg-primary/80 file:font-semibold file:py-2 file:px-4 file:border-0 file:mr-4"
+                                disabled={isUploading}
                                 />
                             </FormControl>
                             <FormMessage />
@@ -345,6 +376,15 @@ export function UploadForm() {
                     />
                 </div>
             </div>
+            
+            {isUploading && (
+              <div className="space-y-2">
+                <p className="text-sm text-center text-muted-foreground">
+                  {uploadStatus === 'uploading' ? `Uploading... ${uploadProgress.toFixed(0)}%` : 'Processing document...'}
+                </p>
+                <Progress value={uploadProgress} className="w-full" />
+              </div>
+            )}
 
             <Button type="submit" size="lg" className="w-full text-lg font-bold shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40" disabled={isUploading}>
               {isUploading ? (
@@ -352,7 +392,7 @@ export function UploadForm() {
               ) : (
                 <UploadCloud className="mr-2 h-5 w-5" />
               )}
-              {isUploading ? 'Uploading...' : 'Upload Document'}
+              {isUploading ? (uploadStatus === 'processing' ? 'Processing...' : 'Uploading...') : 'Upload Document'}
             </Button>
           </form>
         </Form>
@@ -360,3 +400,5 @@ export function UploadForm() {
     </Card>
   );
 }
+
+    
