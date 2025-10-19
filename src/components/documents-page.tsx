@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card } from './ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { SlidersHorizontal, Search } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export function DocumentsPage() {
   const [isAdvancedSearchOpen, setIsAdvancedSearchOpen] = useState(false);
@@ -22,16 +23,12 @@ export function DocumentsPage() {
       </div>
 
       <Accordion type="single" collapsible onValueChange={(value) => setIsAdvancedSearchOpen(!!value)}>
-        <AccordionItem value="advanced-search" className="border-none">
-            <div className="flex justify-end">
-                <AccordionTrigger>
-                    <Button variant="ghost">
-                        <SlidersHorizontal className="mr-2 h-4 w-4" />
-                        Advanced Search
-                    </Button>
-                </AccordionTrigger>
-            </div>
-          <AccordionContent>
+        <AccordionItem value="advanced-search" className="border-none flex flex-col items-end">
+            <AccordionTrigger className={cn("inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 motion-safe:hover:-translate-y-px motion-safe:active:scale-95 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0", "hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 hover:no-underline")}>
+                <SlidersHorizontal className="mr-2 h-4 w-4" />
+                Advanced Search
+            </AccordionTrigger>
+          <AccordionContent className="w-full">
             <Card className="p-4 mt-4 shadow-lg shadow-primary/10 bg-card/50 border-border/20">
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 items-center">
                   <Input
