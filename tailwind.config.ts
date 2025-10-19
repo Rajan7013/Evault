@@ -11,7 +11,7 @@ export default {
     extend: {
       fontFamily: {
         body: ['Inter', 'sans-serif'],
-        headline: ['Space Grotesk', 'sans-serif'],
+        headline: ['Inter', 'sans-serif'], // Changed to Inter as per design spec
         code: ['monospace'],
       },
       colors: {
@@ -48,23 +48,16 @@ export default {
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
-        chart: {
-          '1': 'hsl(var(--chart-1))',
-          '2': 'hsl(var(--chart-2))',
-          '3': 'hsl(var(--chart-3))',
-          '4': 'hsl(var(--chart-4))',
-          '5': 'hsl(var(--chart-5))',
-        },
-        sidebar: {
-          DEFAULT: 'hsl(var(--sidebar-background))',
-          foreground: 'hsl(var(--sidebar-foreground))',
-          primary: 'hsl(var(--sidebar-primary))',
-          'primary-foreground': 'hsl(var(--sidebar-primary-foreground))',
-          accent: 'hsl(var(--sidebar-accent))',
-          'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
-          border: 'hsl(var(--sidebar-border))',
-          ring: 'hsl(var(--sidebar-ring))',
-        },
+        'deep-night-blue': '#1A1A2E',
+        'dark-slate': '#2E2E4A',
+        'electric-blue': '#4A90E2',
+        'hot-pink': '#FF69B4',
+        'deep-purple': '#8A2BE2',
+        'off-white': '#EAEAEA',
+        'light-gray': '#B0B0B0',
+        'gray-blue': '#3A3A5B',
+        'vibrant-green': '#4CAF50',
+        'vibrant-red': '#F44336'
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -93,6 +86,10 @@ export default {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
       },
+      boxShadow: {
+        'acade-purple': '0 10px 15px -3px rgba(138, 43, 226, 0.1), 0 4px 6px -2px rgba(138, 43, 226, 0.05)',
+        'acade-pink': '0 0 15px -3px rgba(255, 105, 180, 0.3)',
+      }
     },
   },
   plugins: [require('tailwindcss-animate')],

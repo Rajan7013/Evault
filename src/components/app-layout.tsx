@@ -4,8 +4,8 @@ import { AppSidebar } from '@/components/app-sidebar';
 
 export function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
-      <div className="hidden border-r bg-card/80 backdrop-blur-sm md:block">
+    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] bg-background">
+      <div className="hidden border-r bg-card md:block">
         <AppSidebar />
       </div>
       <div className="flex flex-col">

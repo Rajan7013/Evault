@@ -11,7 +11,7 @@ export function DocumentList() {
   return (
     <div className="flex flex-col gap-6">
         <div className="flex items-center">
-            <h1 className="font-headline text-2xl font-bold md:text-3xl">Browse Documents</h1>
+            <h1 className="font-headline text-3xl font-bold md:text-4xl text-foreground">Browse Documents</h1>
         </div>
         <Tabs defaultValue="all">
             <div className="flex items-center">

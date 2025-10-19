@@ -16,7 +16,7 @@ import { AppSidebar } from './app-sidebar';
 
 export function Header() {
   return (
-    <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6 sticky top-0 z-30 shadow-sm">
+    <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6 sticky top-0 z-30 shadow-md">
       <Sheet>
         <SheetTrigger asChild>
           <Button
@@ -28,7 +28,7 @@ export function Header() {
             <span className="sr-only">Toggle navigation menu</span>
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="flex flex-col p-0">
+        <SheetContent side="left" className="flex flex-col p-0 bg-card">
           <AppSidebar />
         </SheetContent>
       </Sheet>
@@ -39,7 +39,7 @@ export function Header() {
             <Input
               type="search"
               placeholder="Search documents..."
-              className="w-full appearance-none bg-background pl-10 shadow-none md:w-2/3 lg:w-1/3 rounded-full"
+              className="w-full appearance-none bg-background pl-10 shadow-none md:w-2/3 lg:w-1/3 rounded-full focus:ring-accent focus:ring-2"
             />
           </div>
         </form>

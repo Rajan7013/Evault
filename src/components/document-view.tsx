@@ -41,7 +41,6 @@ export function DocumentView({ document }: DocumentViewProps) {
       );
     }
     
-    // Use Microsoft Office Online viewer for Word and PPT
     if (documentType === 'Word' || documentType === 'PPT') {
         const officeViewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fileUrl)}`;
         return (
@@ -64,7 +63,6 @@ export function DocumentView({ document }: DocumentViewProps) {
         );
     }
     
-    // Fallback for non-embeddable types
     return (
         <div className="w-full h-full flex flex-col items-center justify-center bg-gray-800 text-white">
             <Image
@@ -86,14 +84,13 @@ export function DocumentView({ document }: DocumentViewProps) {
   };
 
   return (
-    <div className="relative h-screen w-screen bg-gray-900">
+    <div className="relative h-screen w-screen bg-background">
       <div className="absolute inset-0">
         {getFileViewer()}
-        <div className="absolute inset-0 bg-black/10 pointer-events-none" />
       </div>
 
-      <div className="absolute top-4 left-4">
-        <Button asChild variant="secondary" className="rounded-full h-12 w-12 p-0">
+      <div className="absolute top-4 left-4 z-10">
+        <Button asChild variant="secondary" className="rounded-full h-12 w-12 p-0 shadow-lg">
           <Link href="/">
             <ArrowLeft className="h-6 w-6" />
             <span className="sr-only">Back to Documents</span>
@@ -101,21 +98,21 @@ export function DocumentView({ document }: DocumentViewProps) {
         </Button>
       </div>
 
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2">
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10">
         <div className="flex items-center gap-2 rounded-full bg-card/80 p-2 shadow-2xl backdrop-blur-md">
-          <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-primary/10 hover:text-primary">
+          <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
             <ThumbsUp className="h-6 w-6" />
           </Button>
 
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-primary/10 hover:text-primary">
+              <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
                 <MessageSquare className="h-6 w-6" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="flex flex-col">
+            <SheetContent side="right" className="flex flex-col bg-card border-l-border">
               <SheetHeader>
-                <SheetTitle className="flex items-center gap-2">
+                <SheetTitle className="flex items-center gap-2 text-foreground">
                   <MessageSquare className="w-5 h-5" />
                   Comments ({document.comments.length})
                 </SheetTitle>
@@ -132,7 +129,7 @@ export function DocumentView({ document }: DocumentViewProps) {
                           </Avatar>
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
-                              <p className="font-semibold">{comment.user.name}</p>
+                              <p className="font-semibold text-foreground">{comment.user.name}</p>
                               <p className="text-xs text-muted-foreground">
                                 {format(new Date(comment.createdAt), 'MMM d, yyyy')}
                               </p>
@@ -152,7 +149,7 @@ export function DocumentView({ document }: DocumentViewProps) {
                       <AvatarImage src={document.uploader.avatarUrl} />
                       <AvatarFallback>{document.uploader.name.charAt(0)}</AvatarFallback>
                     </Avatar>
-                    <Textarea placeholder="Add a comment..." className="flex-1"/>
+                    <Textarea placeholder="Add a comment..." className="flex-1 bg-input text-foreground"/>
                   </div>
                   <Button className="mt-2 w-full">Post Comment</Button>
                 </div>
@@ -160,7 +157,7 @@ export function DocumentView({ document }: DocumentViewProps) {
             </SheetContent>
           </Sheet>
 
-          <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-primary/10 hover:text-primary" asChild>
+          <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent" asChild>
             <a href={document.fileUrl} target="_blank" rel="noopener noreferrer">
               <Download className="h-6 w-6" />
             </a>
@@ -170,5 +167,3 @@ export function DocumentView({ document }: DocumentViewProps) {
     </div>
   );
 }
-
-    
