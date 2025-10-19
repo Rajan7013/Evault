@@ -31,6 +31,18 @@ export function DocumentCard({ document }: DocumentCardProps) {
               data-ai-hint={document.thumbnailHint}
             />
              <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+             <div className="absolute top-2 right-2">
+                <Badge variant={
+                    document.documentType === 'PDF' ? 'destructive' :
+                    document.documentType === 'PPT' ? 'default' :
+                    document.documentType === 'Word' ? 'default' :
+                    document.documentType === 'Image' ? 'secondary' :
+                    'outline'
+                } className={
+                    document.documentType === 'PPT' ? 'bg-orange-500 text-white' :
+                    document.documentType === 'Word' ? 'bg-blue-500 text-white' : ''
+                }>{document.documentType}</Badge>
+            </div>
           </div>
           <CardTitle className="text-lg font-headline leading-tight h-12 overflow-hidden">{document.title}</CardTitle>
           <CardDescription className="flex items-center gap-2 text-xs pt-2">

@@ -43,16 +43,106 @@
       "imageHint": "text document"
     },
     {
-      "id": "doc-thumbnail-image",
-      "description": "Image file thumbnail",
-      "imageUrl": "https://images.unsplash.com/photo-1679855928053-1efa68c35713?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxhYnN0cmFjdCUyMHBob3RvfGVufDB8fHx8MTc2MDkwMzY1M3ww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "abstract photo"
+      "id": "doc-thumbnail-exam",
+      "description": "Exam paper thumbnail",
+      "imageUrl": "https://images.unsplash.com/photo-1516979187457-637abb4f9353?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxleGFtJTIwcGFwZXJ8ZW58MHx8fHwxNzYxMjMzMDUwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "exam paper"
     },
     {
-      "id": "doc-thumbnail-zip",
-      "description": "Zip file thumbnail",
-      "imageUrl": "https://images.unsplash.com/photo-1661851865232-8342b2fd5d48?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxhcmNoaXZlJTIwZm9sZGVyfGVufDB8fHx8MTc2MDkwMzY1M3ww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "archive folder"
+      "id": "doc-thumbnail-image-1",
+      "description": "Image file thumbnail 1",
+      "imageUrl": "https://images.unsplash.com/photo-1518770660439-4636190af475?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxhcmNoaXRlY3R1cmUlMjBpbWFnZXxlbnwwfHx8fDE3NjEyMzMwODB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "architecture"
+    },
+    {
+      "id": "doc-thumbnail-notes-1",
+      "description": "Notes thumbnail 1",
+      "imageUrl": "https://images.unsplash.com/photo-1507925921958-8a62f3d1a50d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxuYW5kd3JpdHRlbiUyMG5vdGVzfGVufDB8fHx8MTc2MTIzMzE2NXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "handwritten notes"
+    },
+    {
+      "id": "doc-thumbnail-ppt-2",
+      "description": "PPT document thumbnail 2",
+      "imageUrl": "https://images.unsplash.com/photo-1543286386-713bdd548da4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxwcmVzZW50YXRpb24lMjBzbGlkZXxlbnwwfHx8fDE3NjA4NzI1MTF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "presentation slide"
+    },
+    {
+      "id": "doc-thumbnail-image-2",
+      "description": "Image file thumbnail 2",
+      "imageUrl": "https://images.unsplash.com/photo-1581351525283-742b65942488?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxibHVlcHJpbnRzfGVufDB8fHx8MTc2MTIzMzI1M3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "blueprints"
+    },
+    {
+      "id": "doc-thumbnail-exam-2",
+      "description": "Exam paper thumbnail 2",
+      "imageUrl": "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxleGFtJTIwcGFwZXJ8ZW58MHx8fHwxNzYxMjMzMDUwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "exam paper"
+    },
+    {
+      "id": "doc-thumbnail-pdf-2",
+      "description": "PDF document thumbnail 2",
+      "imageUrl": "https://images.unsplash.com/photo-1531346878377-a5be20888e5d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxkb2N1bWVudCUyMHBhcGVyfGVufDB8fHx8MTc2MDg0MzM3NHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "document paper"
+    },
+    {
+      "id": "doc-thumbnail-image-3",
+      "description": "Image file thumbnail 3",
+      "imageUrl": "https://images.unsplash.com/photo-1547891654-e66ed7ebb968?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxyZW5haXNzYW5jZSUyMGFydHxlbnwwfHx8fDE3NjEyMzMzOTV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "renaissance art"
+    },
+    {
+      "id": "doc-thumbnail-notes-2",
+      "description": "Notes thumbnail 2",
+      "imageUrl": "https://images.unsplash.com/photo-1517842645767-c6f90415ad90?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwcm9ncmFtbWluZyUyMG5vdGVzfGVufDB8fHx8MTc2MTIzMzQ2N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "programming notes"
+    },
+    {
+      "id": "doc-thumbnail-pdf-3",
+      "description": "PDF document thumbnail 3",
+      "imageUrl": "https://images.unsplash.com/photo-1526628953301-3e589a6a8b74?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxmcmFjdHVyZSUyMGFjY291bnRpbmd8ZW58MHx8fHwxNzYxMjMzNTI0fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "financial accounting"
+    },
+    {
+      "id": "doc-thumbnail-ppt-3",
+      "description": "PPT document thumbnail 3",
+      "imageUrl": "https://images.unsplash.com/photo-1603930992192-108711ca2a9d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxxdWFudHVtJTIwcGh5c2ljc3xlbnwwfHx8fDE3NjEyMzM1ODZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "quantum physics"
+    },
+    {
+      "id": "doc-thumbnail-word-2",
+      "description": "Word document thumbnail 2",
+      "imageUrl": "https://images.unsplash.com/photo-1581093582412-9e018d4e41d8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxiaW90ZWNobm9sb2d5JTIwbGFifGVufDB8fHx8MTc2MTIzMzY1NHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "biotechnology lab"
+    },
+    {
+      "id": "doc-thumbnail-image-4",
+      "description": "Image file thumbnail 4",
+      "imageUrl": "https://images.unsplash.com/photo-1512756290469-ec264b7fbf87?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwaG90b2dyYXBoeSUyMHBvcnRmb2xpb3xlbnwwfHx8fDE3NjEyMzM3MDN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "photography portfolio"
+    },
+    {
+      "id": "doc-thumbnail-exam-3",
+      "description": "Exam paper thumbnail 3",
+      "imageUrl": "https://images.unsplash.com/photo-1509062522246-3755977927d7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxleGFtJTIwcGFwZXJ8ZW58MHx8fHwxNzYxMjMzMDUwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "exam paper"
+    },
+    {
+      "id": "doc-thumbnail-notes-3",
+      "description": "Notes thumbnail 3",
+      "imageUrl": "https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxmbHVpZCUyMG1lY2hhbmljcyUyMG5vdGVzfGVufDB8fHx8MTc2MTIzMzgyOXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "fluid mechanics"
+    },
+    {
+      "id": "doc-thumbnail-pdf-4",
+      "description": "PDF document thumbnail 4",
+      "imageUrl": "https://images.unsplash.com/photo-1556761175-b413da4baf72?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxlbnRyZXByZW5ldXJzaGlwJTIwY2FzZSUyMHN0dWRpZXN8ZW58MHx8fHwxNzYxMjMzODg1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "entrepreneurship"
+    },
+    {
+      "id": "doc-thumbnail-ppt-4",
+      "description": "PPT document thumbnail 4",
+      "imageUrl": "https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx2bHNpJTIwZGVzaWdufGVufDB8fHx8MTc2MTIzMzkzN3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "vlsi design"
     },
     {
       "id": "doc-thumbnail-default",
