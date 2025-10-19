@@ -26,7 +26,7 @@ export function DocumentView({ document }: DocumentViewProps) {
 
   const getFileViewer = () => {
     const { documentType, fileUrl, thumbnailUrl, title } = document;
-    const isEmbeddable = ['PDF', 'Exam Paper', 'Notes'].includes(documentType);
+    const isEmbeddablePdf = ['PDF', 'Exam Paper', 'Notes'].includes(documentType);
 
     if (documentType === 'Image') {
       return (
@@ -41,12 +41,12 @@ export function DocumentView({ document }: DocumentViewProps) {
       );
     }
     
-    // Use Google Docs viewer for Word and PPT for better compatibility
+    // Use Microsoft Office Online viewer for Word and PPT
     if (documentType === 'Word' || documentType === 'PPT') {
-        const googleDocsUrl = `https://docs.google.com/gview?url=${encodeURIComponent(fileUrl)}&embedded=true`;
+        const officeViewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fileUrl)}`;
         return (
             <iframe
-                src={googleDocsUrl}
+                src={officeViewerUrl}
                 className="w-full h-full"
                 title={title}
                 frameBorder="0"
@@ -54,7 +54,7 @@ export function DocumentView({ document }: DocumentViewProps) {
         );
     }
 
-    if (isEmbeddable) {
+    if (isEmbeddablePdf) {
         return (
             <iframe
             src={fileUrl}
