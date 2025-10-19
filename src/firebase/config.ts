@@ -1,4 +1,4 @@
-// This file is not yet initialized. It will be populated when Firebase is first connected.
+
 export const firebaseConfig = {
   apiKey: "REDACTED",
   authDomain: "farmerapp-1c298.firebaseapp.com",
