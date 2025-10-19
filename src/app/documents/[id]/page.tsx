@@ -1,17 +1,23 @@
 'use client';
 
 import { DocumentView } from '@/components/document-view';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { useFirestore } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { doc, collection } from 'firebase/firestore';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import type { FirestoreDocument } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCollection } from 'react-firebase-hooks/firestore';
 
-export default function DocumentPage({ params }: { params: { id: string } }) {
+export default function DocumentPage() {
+  const params = useParams();
+  const id = params.id as string;
   const firestore = useFirestore();
-  const documentRef = doc(firestore, 'documents', params.id);
+  const documentRef = doc(firestore, 'documents', id);
   const [documentSnapshot, loading, error] = useDocument(documentRef);
+
+  const commentsRef = collection(firestore, 'documents', id, 'comments');
+  const [commentsSnapshot] = useCollection(commentsRef);
 
   if (loading) {
     return (
@@ -32,19 +38,12 @@ export default function DocumentPage({ params }: { params: { id: string } }) {
   const document = {
     ...documentData,
     id: documentSnapshot.id,
-    // The 'uploader' field in Firestore is a map, but the component expects a User object.
-    // We can map it here. In a real app, you might fetch full user profiles.
     uploader: {
         id: documentData.uploaderId,
         name: documentData.uploader.name,
         avatarUrl: documentData.uploader.avatarUrl,
     },
-    // Mocking comments for now, will connect to Firestore later.
-    comments: [], 
-    // Mocking stats for now
-    views: Math.floor(Math.random() * 2000),
-    downloads: Math.floor(Math.random() * 1000),
-    likes: Math.floor(Math.random() * 500),
+    comments: commentsSnapshot?.docs.map(doc => ({ ...doc.data(), id: doc.id })) || [],
   };
 
   return (

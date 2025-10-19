@@ -10,7 +10,7 @@ import {
 import { useFirestore } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { useCollection } from 'react-firebase-hooks/firestore';
-import type { Document as DocumentType } from '@/lib/types';
+import type { FirestoreDocument } from '@/lib/types';
 import { Skeleton } from './ui/skeleton';
 
 export function DocumentList() {
@@ -49,7 +49,7 @@ export function DocumentList() {
     return (
       <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3 xl:grid-cols-4 mt-6">
         {documents.map((doc) => (
-          <DocumentCard key={doc.id} document={{ ...doc.data(), id: doc.id } as DocumentType} />
+          <DocumentCard key={doc.id} document={{ ...doc.data(), id: doc.id } as FirestoreDocument & { id: string }} />
         ))}
       </div>
     );
@@ -65,7 +65,7 @@ export function DocumentList() {
             </TabsList>
         </div>
         <TabsContent value="all">
-            <DocumentGrid documents={allDocuments?.docs} loading={allLoading} />
+            <DocumentGrid documents={allDocuments?.docs} loading={allLoading} count={allDocuments?.docs.length || 4} />
         </TabsContent>
         <TabsContent value="recent">
             <DocumentGrid documents={recentDocuments?.docs} loading={recentLoading} />

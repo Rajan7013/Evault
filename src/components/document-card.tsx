@@ -1,21 +1,19 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import type { Document } from '@/lib/types';
+import type { FirestoreDocument } from '@/lib/types';
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Eye, Download, MessageSquare, ThumbsUp } from 'lucide-react';
-import { Badge } from './ui/badge';
 import { formatDistanceToNow } from 'date-fns';
+import { Badge } from './ui/badge';
 
 interface DocumentCardProps {
-  document: Document;
+  document: FirestoreDocument & { id: string };
 }
 
 export function DocumentCard({ document }: DocumentCardProps) {
@@ -25,7 +23,7 @@ export function DocumentCard({ document }: DocumentCardProps) {
         <CardHeader className="p-4">
           <div className="relative w-full h-48 mb-4 overflow-hidden rounded-lg">
             <Image
-              src={document.thumbnailUrl || "https://picsum.photos/seed/default/400/300"}
+              src={document.thumbnailUrl || "https://placehold.co/400x300/1A1A2E/EAEAEA/png?text=AcadeShare"}
               alt={document.title}
               fill
               className="rounded-lg object-cover transition-transform duration-500 group-hover:scale-105"
@@ -52,7 +50,7 @@ export function DocumentCard({ document }: DocumentCardProps) {
             <div className="flex items-center gap-2">
               <Avatar className="h-6 w-6">
                 <AvatarImage src={document.uploader.avatarUrl} />
-                <AvatarFallback>{document.uploader.name.charAt(0)}</AvatarFallback>
+                <AvatarFallback>{document.uploader.name?.charAt(0)}</AvatarFallback>
               </Avatar>
               <span>{document.uploader.name}</span>
             </div>
@@ -61,9 +59,9 @@ export function DocumentCard({ document }: DocumentCardProps) {
         </CardHeader>
         <CardContent className="flex-grow p-4 pt-0">
           <div className="flex flex-wrap gap-2">
-            <Badge variant="secondary">{document.course}</Badge>
-            <Badge variant="secondary">{document.branch}</Badge>
-            <Badge variant="secondary">{document.subject}</Badge>
+            {document.course && <Badge variant="secondary">{document.course}</Badge>}
+            {document.branch && <Badge variant="secondary">{document.branch}</Badge>}
+            {document.subject && <Badge variant="secondary">{document.subject}</Badge>}
           </div>
         </CardContent>
       </Card>

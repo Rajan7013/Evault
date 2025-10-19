@@ -1,14 +1,13 @@
 'use client';
 
-import { DocumentCard } from '@/components/document-card';
-import { mockDocuments } from '@/lib/mock-data';
 import { DownloadCloud, WifiOff } from 'lucide-react';
 import { Button } from './ui/button';
 import Link from 'next/link';
 
 export function DownloadsPage() {
-  // For demonstration, we'll show a few documents as "downloaded"
-  const downloadedDocuments = mockDocuments.slice(0, 4);
+  // This page is a placeholder for a future offline feature.
+  // For now, we will show a message to the user.
+  const downloadedDocuments: any[] = [];
 
   return (
     <div className="flex flex-col gap-8">
@@ -28,9 +27,7 @@ export function DownloadsPage() {
 
       {downloadedDocuments.length > 0 ? (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {downloadedDocuments.map((doc) => (
-            <DocumentCard key={doc.id} document={doc} />
-          ))}
+          {/* Downloaded documents would be listed here */}
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center text-center py-20 bg-card/50 rounded-lg border-2 border-dashed border-border">

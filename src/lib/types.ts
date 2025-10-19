@@ -7,8 +7,12 @@ export type User = {
 export type Comment = {
   id: string;
   text: string;
-  user: User;
-  createdAt: string;
+  user: {
+    name: string;
+    avatarUrl: string;
+  };
+  userId: string;
+  createdAt: any;
 };
 
 export type Document = {
@@ -26,10 +30,16 @@ export type Document = {
   tags: string[];
   uploaderId: string;
   uploader: User;
-  uploadDate: string;
+  uploadDate: any;
+  fileUrl: string;
+  thumbnailUrl: string;
+  thumbnailHint: string;
+  downloads: number;
+  views: number;
+  likes: number;
 };
 
-export type FirestoreDocument = Omit<Document, 'uploader'> & {
+export type FirestoreDocument = Omit<Document, 'id' | 'uploader'> & {
   uploader: {
     name: string;
     avatarUrl: string;

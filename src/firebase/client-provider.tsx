@@ -12,7 +12,7 @@ import { initializeFirebase } from '.';
  * @returns The provider component.
  */
 export function FirebaseClientProvider({ children }: { children: ReactNode }) {
-  const { firebaseApp, auth, firestore } = useMemo(
+  const { firebaseApp, auth, firestore, storage } = useMemo(
     () => initializeFirebase(),
     [],
   );
@@ -22,6 +22,7 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
       firebaseApp={firebaseApp}
       auth={auth}
       firestore={firestore}
+      storage={storage}
     >
       {children}
     </FirebaseProvider>

@@ -11,12 +11,14 @@ import {
 import { type FirebaseApp } from 'firebase/app';
 import { type Auth } from 'firebase/auth';
 import { type Firestore } from 'firebase/firestore';
+import { type FirebaseStorage } from 'firebase/storage';
 
 // Define the context shape
 interface FirebaseContextValue {
   firebaseApp: FirebaseApp | null;
   auth: Auth | null;
   firestore: Firestore | null;
+  storage: FirebaseStorage | null;
 }
 
 // Create the context
@@ -27,6 +29,7 @@ interface FirebaseProviderProps {
   firebaseApp: FirebaseApp;
   auth: Auth;
   firestore: Firestore;
+  storage: FirebaseStorage;
 }
 
 /**
@@ -39,6 +42,7 @@ export function FirebaseProvider({
   firebaseApp,
   auth,
   firestore,
+  storage,
 }: FirebaseProviderProps) {
   const [isMounted, setIsMounted] = useState(false);
 
@@ -47,8 +51,8 @@ export function FirebaseProvider({
   }, []);
 
   const contextValue = useMemo(
-    () => ({ firebaseApp, auth, firestore }),
-    [firebaseApp, auth, firestore],
+    () => ({ firebaseApp, auth, firestore, storage }),
+    [firebaseApp, auth, firestore, storage],
   );
 
   return (
@@ -87,3 +91,10 @@ export const useFirestore = () => {
   return context.firestore;
 };
 
+export const useStorage = () => {
+  const context = useContext(FirebaseContext);
+  if (!context?.storage) {
+    throw new Error('useStorage must be used within a FirebaseProvider');
+  }
+  return context.storage;
+};

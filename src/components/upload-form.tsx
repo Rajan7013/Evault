@@ -18,9 +18,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { X, WandSparkles, Loader2 } from 'lucide-react';
+import { X, WandSparkles, Loader2, UploadCloud } from 'lucide-react';
 import { suggestDocumentTags } from '@/ai/flows/suggest-document-tags';
 import { useToast } from '@/hooks/use-toast';
+import { useUser, useFirestore, useStorage } from '@/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters long.'),
@@ -40,7 +44,13 @@ export function UploadForm() {
   const [tags, setTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState('');
   const [isSuggesting, setIsSuggesting] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const { toast } = useToast();
+  const user = useUser();
+  const firestore = useFirestore();
+  const storage = useStorage();
+  const router = useRouter();
+
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -85,7 +95,7 @@ export function UploadForm() {
 
   const handleAddTag = () => {
     if (newTag.trim() !== '' && !tags.includes(newTag.trim())) {
-      setTags([...tags, newTag.trim()]);
+      setTags([...tags, newTag.trim().toLowerCase()]);
       setNewTag('');
     }
   };
@@ -94,14 +104,63 @@ export function UploadForm() {
     setTags(tags.filter(tag => tag !== tagToRemove));
   };
   
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log({ ...values, tags });
-    toast({
-        title: 'Success!',
-        description: 'Your document has been uploaded.',
-        variant: 'default',
-        className: 'bg-vibrant-green text-white',
-      });
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!user || !firestore || !storage) {
+        toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in to upload.' });
+        return;
+    }
+    setIsUploading(true);
+
+    try {
+        const file = values.file[0] as File;
+        const storageRef = ref(storage, `documents/${user.uid}/${Date.now()}-${file.name}`);
+        
+        // Upload file
+        const uploadResult = await uploadBytes(storageRef, file);
+        const fileUrl = await getDownloadURL(uploadResult.ref);
+        
+        // For simplicity, we are not generating a thumbnail here. 
+        // In a real app, you would use a cloud function to generate a thumbnail.
+        const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/1A1A2E/EAEAEA/png?text=${values.documentType}`;
+
+        // Save metadata to Firestore
+        const docData = {
+            ...values,
+            tags: [...tags, values.subject.toLowerCase(), values.course.toLowerCase(), values.branch.toLowerCase(), values.documentType.toLowerCase()],
+            fileUrl,
+            thumbnailUrl,
+            thumbnailHint: "document placeholder",
+            uploadDate: serverTimestamp(),
+            uploaderId: user.uid,
+            uploader: {
+                name: user.displayName,
+                avatarUrl: user.photoURL,
+            },
+            views: 0,
+            downloads: 0,
+            likes: 0,
+        };
+        delete docData.file; // Don't store the file object in Firestore
+
+        const docRef = await addDoc(collection(firestore, 'documents'), docData);
+
+        toast({
+            title: 'Success!',
+            description: 'Your document has been uploaded.',
+        });
+
+        router.push(`/documents/${docRef.id}`);
+
+    } catch (error) {
+        console.error("Upload failed: ", error);
+        toast({
+            variant: 'destructive',
+            title: 'Upload Failed',
+            description: 'There was an error uploading your document. Please try again.',
+        });
+    } finally {
+        setIsUploading(false);
+    }
   }
 
   return (
@@ -189,7 +248,7 @@ export function UploadForm() {
                         <FormField control={form.control} name="year" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Year</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <Select onValueChange={(v) => field.onChange(Number(v))} defaultValue={String(field.value)}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent>
                                 </Select><FormMessage />
@@ -209,7 +268,7 @@ export function UploadForm() {
                         <FormField control={form.control} name="semester" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Semester</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <Select onValueChange={(v) => field.onChange(Number(v))} defaultValue={String(field.value)}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem></SelectContent>
                                 </Select><FormMessage />
@@ -287,7 +346,14 @@ export function UploadForm() {
                 </div>
             </div>
 
-            <Button type="submit" size="lg" className="w-full text-lg font-bold shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40">Upload Document</Button>
+            <Button type="submit" size="lg" className="w-full text-lg font-bold shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40" disabled={isUploading}>
+              {isUploading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <UploadCloud className="mr-2 h-5 w-5" />
+              )}
+              {isUploading ? 'Uploading...' : 'Upload Document'}
+            </Button>
           </form>
         </Form>
       </CardContent>

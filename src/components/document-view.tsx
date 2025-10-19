@@ -1,7 +1,7 @@
 
 'use client';
 
-import type { Document } from '@/lib/types';
+import type { Document, Comment as CommentType } from '@/lib/types';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -18,9 +18,12 @@ import {
 } from '@/components/ui/sheet';
 import { ScrollArea } from './ui/scroll-area';
 import React, { useState, useRef, MouseEvent } from 'react';
+import { useAuth, useFirestore, useUser } from '@/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 
 interface DocumentViewProps {
-  document: Document;
+  document: Document & { comments: (CommentType & {id: string})[] };
 }
 
 export function DocumentView({ document }: DocumentViewProps) {
@@ -29,6 +32,38 @@ export function DocumentView({ document }: DocumentViewProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const imageRef = useRef<HTMLDivElement>(null);
+  const [commentText, setCommentText] = useState('');
+  const user = useUser();
+  const firestore = useFirestore();
+  const { toast } = useToast();
+
+  const handlePostComment = async () => {
+    if (!user || !commentText.trim()) return;
+
+    const commentsRef = collection(firestore, 'documents', document.id, 'comments');
+    try {
+      await addDoc(commentsRef, {
+        text: commentText,
+        userId: user.uid,
+        user: {
+          name: user.displayName,
+          avatarUrl: user.photoURL,
+        },
+        createdAt: serverTimestamp(),
+      });
+      setCommentText('');
+      toast({
+        title: 'Comment posted!',
+      });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not post comment.',
+      });
+    }
+  };
+
 
   const handleMouseDown = (e: MouseEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -183,14 +218,14 @@ export function DocumentView({ document }: DocumentViewProps) {
                           <div key={comment.id} className="flex gap-4">
                           <Avatar>
                               <AvatarImage src={comment.user.avatarUrl} />
-                              <AvatarFallback>{comment.user.name.charAt(0)}</AvatarFallback>
+                              <AvatarFallback>{comment.user.name?.charAt(0)}</AvatarFallback>
                           </Avatar>
                           <div className="flex-1">
                               <div className="flex items-center gap-2">
                               <p className="font-semibold text-foreground">{comment.user.name}</p>
-                              <p className="text-xs text-muted-foreground">
-                                  {format(new Date(comment.createdAt), 'MMM d, yyyy')}
-                              </p>
+                              {comment.createdAt && <p className="text-xs text-muted-foreground">
+                                  {format(new Date(comment.createdAt.toDate()), 'MMM d, yyyy')}
+                              </p>}
                               </div>
                               <p className="text-muted-foreground mt-1">{comment.text}</p>
                           </div>
@@ -201,16 +236,16 @@ export function DocumentView({ document }: DocumentViewProps) {
                       )}
                   </div>
                   </ScrollArea>
-                  <div className="mt-auto pt-4 border-t">
+                  {user && <div className="mt-auto pt-4 border-t">
                   <div className="flex gap-2">
                       <Avatar>
-                      <AvatarImage src={document.uploader.avatarUrl} />
-                      <AvatarFallback>{document.uploader.name.charAt(0)}</AvatarFallback>
+                      <AvatarImage src={user.photoURL || ''} />
+                      <AvatarFallback>{user.displayName?.charAt(0)}</AvatarFallback>
                       </Avatar>
-                      <Textarea placeholder="Add a comment..." className="flex-1 bg-input text-foreground"/>
+                      <Textarea placeholder="Add a comment..." className="flex-1 bg-input text-foreground" value={commentText} onChange={(e) => setCommentText(e.target.value)} />
                   </div>
-                  <Button className="mt-2 w-full">Post Comment</Button>
-                  </div>
+                  <Button className="mt-2 w-full" onClick={handlePostComment}>Post Comment</Button>
+                  </div>}
               </div>
               </SheetContent>
           </Sheet>
