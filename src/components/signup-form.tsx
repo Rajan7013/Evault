@@ -17,7 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
-import { useAuth, useFirestore } from '@/firebase';
+import { useAuth, useFirestore, useUser } from '@/firebase';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
@@ -53,6 +53,7 @@ export function SignupForm() {
   const [isLoading, setIsLoading] = useState(false);
   const auth = useAuth();
   const firestore = useFirestore();
+  const user = useUser();
   const router = useRouter();
   const { toast } = useToast();
   const [passwordStrength, setPasswordStrength] = useState<PasswordStrength>({
@@ -78,6 +79,12 @@ export function SignupForm() {
   });
 
   const password = form.watch('password');
+  
+  useEffect(() => {
+    if (user) {
+      router.push('/');
+    }
+  }, [user, router]);
 
   useEffect(() => {
     let score = 0;
@@ -126,7 +133,7 @@ export function SignupForm() {
         title: 'Account Created',
         description: "You're now logged in.",
       });
-      router.push('/');
+      // No longer redirecting here, the useEffect will handle it.
     } catch (error: any) {
       toast({
         variant: 'destructive',

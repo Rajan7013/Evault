@@ -1,31 +1,26 @@
 
 import { NextResponse, type NextRequest } from 'next/server';
+import { getAuth } from 'firebase-admin/auth';
+import { firebaseAdmin } from '@/firebase/admin';
 
-export function middleware(request: NextRequest) {
+const publicRoutes = ['/login', '/signup', '/forgot-password'];
+
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const authCookie = request.cookies.get('firebaseAuth');
-
-  const publicRoutes = ['/login', '/signup', '/forgot-password'];
   const isPublicRoute = publicRoutes.some(path => pathname.startsWith(path));
 
-  // If user is authenticated
-  if (authCookie) {
-    // If they try to access a public route (like login), redirect them to the home page
-    if (isPublicRoute) {
-      return NextResponse.redirect(new URL('/', request.url));
-    }
-    // Otherwise, let them proceed
-    return NextResponse.next();
-  }
+  // The Firebase Admin SDK is not available in the middleware environment on the client side.
+  // We need a different strategy to protect routes. A simple cookie check is not robust enough
+  // because the Firebase client SDK manages session state.
+  // We will rely on the client-side checks and redirects within the components.
+  // For this middleware, we'll allow all requests to pass through and handle auth checks on the client.
+  
+  // A better server-side approach would involve session cookies managed by a backend,
+  // but that is outside the scope of the current architecture.
 
-  // If user is not authenticated
-  // and trying to access a protected route
-  if (!isPublicRoute) {
-    // Redirect them to the login page
-    return NextResponse.redirect(new URL('/login', request.url));
-  }
-
-  // If user is not authenticated and is on a public route, let them proceed
+  // For now, the simplest approach that avoids redirect loops is to allow traffic to pass
+  // and let the client-side `useUser` hook handle redirects from protected pages.
+  // The login and signup forms will redirect authenticated users via their own `useEffect` hooks.
   return NextResponse.next();
 }
 
@@ -37,7 +32,8 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
+     * - assets (for any static assets)
      */
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|assets).*)',
   ],
 };
