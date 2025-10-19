@@ -180,7 +180,19 @@ export function UploadForm() {
                                 <FormLabel>Branch</FormLabel>
                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
-                                    <SelectContent><SelectItem value="Computer Science">Computer Science</SelectItem><SelectItem value="Electrical">Electrical</SelectItem><SelectItem value="Mechanical">Mechanical</SelectItem></SelectContent>
+                                    <SelectContent>
+                                        <SelectItem value="Computer Science and Engineering">Computer Science and Engineering (CSE)</SelectItem>
+                                        <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (Artificial Intelligence and Machine Learning)</SelectItem>
+                                        <SelectItem value="CSE (Data Science)">CSE (Data Science)</SelectItem>
+                                        <SelectItem value="CSE (Cyber Security)">CSE (Cyber Security)</SelectItem>
+                                        <SelectItem value="Information Technology">Information Technology (IT)</SelectItem>
+                                        <SelectItem value="Electronics and Communication Engineering">Electronics and Communication Engineering (ECE)</SelectItem>
+                                        <SelectItem value="Electrical and Electronics Engineering">Electrical and Electronics Engineering (EEE)</SelectItem>
+                                        <SelectItem value="Mechanical Engineering">Mechanical Engineering (ME)</SelectItem>
+                                        <SelectItem value="Civil Engineering">Civil Engineering (CE)</SelectItem>
+                                        <SelectItem value="Aeronautical Engineering">Aeronautical Engineering</SelectItem>
+                                        <SelectItem value="Chemical Engineering">Chemical Engineering</SelectItem>
+                                    </SelectContent>
                                 </Select><FormMessage />
                             </FormItem>
                         )} />
