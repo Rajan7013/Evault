@@ -20,7 +20,7 @@ interface DocumentCardProps {
 export function DocumentCard({ document }: DocumentCardProps) {
   return (
     <Link href={`/documents/${document.id}`} className="block group">
-      <Card className="hover:shadow-xl transition-all duration-300 flex flex-col h-full transform group-hover:-translate-y-1 motion-reduce:transform-none">
+      <Card className="hover:shadow-2xl transition-all duration-300 flex flex-col h-full transform group-hover:-translate-y-2 motion-reduce:transform-none bg-card/80 backdrop-blur-sm">
         <CardHeader className="p-4">
           <div className="relative w-full h-48 mb-4 overflow-hidden rounded-lg">
             <Image
@@ -30,6 +30,7 @@ export function DocumentCard({ document }: DocumentCardProps) {
               className="rounded-lg object-cover transition-transform duration-500 group-hover:scale-105"
               data-ai-hint={document.thumbnailHint}
             />
+             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
           </div>
           <CardTitle className="text-lg font-headline leading-tight h-12 overflow-hidden">{document.title}</CardTitle>
           <CardDescription className="flex items-center gap-2 text-xs pt-2">
@@ -40,7 +41,7 @@ export function DocumentCard({ document }: DocumentCardProps) {
             <span>{document.uploader.name}</span>
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex-grow p-4">
+        <CardContent className="flex-grow p-4 pt-0">
           <div className="flex flex-wrap gap-2">
             <Badge variant="secondary">{document.course}</Badge>
             <Badge variant="secondary">{document.branch}</Badge>
@@ -48,19 +49,19 @@ export function DocumentCard({ document }: DocumentCardProps) {
           </div>
         </CardContent>
         <CardFooter className="flex justify-between text-xs text-muted-foreground p-4">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 hover:text-primary transition-colors">
             <Eye className="h-4 w-4" />
             <span>{document.views}</span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 hover:text-primary transition-colors">
             <Download className="h-4 w-4" />
             <span>{document.downloads}</span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 hover:text-primary transition-colors">
             <ThumbsUp className="h-4 w-4" />
             <span>{document.likes}</span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 hover:text-primary transition-colors">
             <MessageSquare className="h-4 w-4" />
             <span>{document.comments.length}</span>
           </div>

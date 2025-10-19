@@ -7,7 +7,7 @@ import { Label } from './ui/label';
 
 export function AppSidebar() {
   return (
-    <div className="flex h-full max-h-screen flex-col gap-2 bg-card">
+    <div className="flex h-full max-h-screen flex-col gap-2 bg-card/80 backdrop-blur-sm">
       <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
         <Link href="/" className="flex items-center gap-3 font-headline text-lg font-semibold text-primary">
           <BookCopy className="h-6 w-6" />
@@ -92,7 +92,7 @@ export function AppSidebar() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button className="w-full">Apply Filters</Button>
+              <Button className="w-full bg-primary text-primary-foreground hover:bg-primary/90">Apply Filters</Button>
             </CollapsibleContent>
           </Collapsible>
         </nav>
