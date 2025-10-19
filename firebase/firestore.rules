@@ -1,0 +1,96 @@
+/**
+ * @file Firestore Security Rules
+ * @core-philosophy This ruleset enforces a strict user-ownership model for user profiles
+ *  and allows public read access to documents while restricting write access to document owners.
+ *  Comments on documents are also restricted to authenticated users.
+ * @data-structure
+ *  - /users/{userId}: Stores user profile data, accessible only to the user themselves.
+ *  - /documents/{documentId}: Stores uploaded documents, publicly readable but writable only by the uploader.
+ *  - /documents/{documentId}/comments/{commentId}: Stores comments for each document, writable only by authenticated users.
+ * @key-security-decisions
+ *  - Users can only read and write their own profile data.
+ *  - Document listing is public.
+ *  - Document creation, update, and deletion are restricted to the document uploader, verified by the `uploaderId` field.
+ *  - Comment creation is allowed for any authenticated user.
+ * @denormalization-for-authorization
+ *  - Documents store the `uploaderId` to enable ownership checks for write operations.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Allows users to read and write their own profile data.
+     * @path /users/{userId}
+     * @allow (create) User with uid 'user123' can create their profile document.
+     * @deny (create) User with uid 'user456' cannot create a profile document with ID 'user123'.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.uid == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.uid == resource.data.uid;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Allows public read access to documents, but restricts write access to the document uploader.
+     * @path /documents/{documentId}
+     * @allow (get) Any user can read a document.
+     * @allow (list) Any user can list documents.
+     * @allow (create) User with uid 'user123' can create a document with uploaderId 'user123'.
+     * @deny (create) User with uid 'user456' cannot create a document with uploaderId 'user123'.
+     * @deny (update) User with uid 'user456' cannot update a document uploaded by 'user123'.
+     * @deny (delete) User with uid 'user456' cannot delete a document uploaded by 'user123'.
+     * @principle Enforces document ownership for writes, allows public reads.
+     */
+    match /documents/{documentId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(uploaderId) {
+        return request.auth != null && request.auth.uid == uploaderId;
+      }
+
+      function isExistingOwner(uploaderId) {
+        return isOwner(uploaderId) && resource != null;
+      }
+
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn() && request.resource.data.uploaderId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.uploaderId);
+      allow delete: if isExistingOwner(resource.data.uploaderId);
+    }
+
+     /**
+      * @description Allows authenticated users to create comments on documents.
+      * @path /documents/{documentId}/comments/{commentId}
+      * @allow (create) Authenticated user can create a comment.
+      * @deny (create) Unauthenticated user cannot create a comment.
+      * @deny (update) Any user cannot update a comment (comments are immutable).
+      * @principle Restricts comment creation to authenticated users.
+      */
+    match /documents/{documentId}/comments/{commentId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn();
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

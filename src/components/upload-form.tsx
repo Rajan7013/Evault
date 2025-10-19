@@ -156,7 +156,7 @@ export function UploadForm() {
         toast({
             variant: 'destructive',
             title: 'Upload Failed',
-            description: `There was an error uploading your document: ${error.message}`,
+            description: error.message || 'An unknown error occurred during upload. Please check the console for details.',
         });
     } finally {
         setIsUploading(false);
