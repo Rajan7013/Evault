@@ -1,99 +1,101 @@
+/**
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a strict user-ownership model for user profiles
+ * and allows public read access to documents with owner-only write access. Comments
+ * on documents are also owner-only for creation, but freely readable.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores public profile information for each user, accessible only by the user.
+ * - /documents/{documentId}: Stores uploaded documents, publicly readable but writable only by the owner.
+ * - /documents/{documentId}/comments/{commentId}: Stores comments for a specific document. Comment creation is restricted to authenticated users.
+ *
+ * Key Security Decisions:
+ * - Users can only read and write their own profile data.
+ * - Documents are publicly readable.
+ * - Only the owner of a document can create, update, or delete it. The owner must be validated against the `uploaderId` field in the document.
+ * - Authenticated users can create comments on documents.
+ *
+ * Denormalization for Authorization:
+ * - The `Document` entity requires an `uploaderId` field to enforce owner-only writes. This is essential for security.
+ */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Enforces user-ownership for profiles. Only the authenticated user can read/write their own profile.
+     * @description Allows users to read and write their own profile data.
      * @path /users/{userId}
-     * @allow (read, write) if request.auth.uid == userId
-     * @deny (read, write) if request.auth.uid != userId
-     * @principle Enforces document ownership for all operations.
+     * @allow (get, create, update, delete) if the user is signed in and the requested userId matches their own.
+     * @deny (get, create, update, delete) if the user is not signed in, or the requested userId does not match their own.
+     * @principle Enforces document ownership for all operations on user profiles.
      */
     match /users/{userId} {
-      // Check if the user is signed in.
       function isSignedIn() {
         return request.auth != null;
       }
 
-      // Check if the requested user id matches the authenticated user id.
       function isOwner(userId) {
-        return request.auth.uid == userId;
+        return isSignedIn() && request.auth.uid == userId;
       }
 
-      // Check if the document exists and the requested user id matches the authenticated user id.
       function isExistingOwner(userId) {
-        return isOwner(userId) && resource.data != null;
+        return isOwner(userId) && resource != null;
       }
 
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if false;
-
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isOwner(userId);
-      allow delete: if isSignedIn() && isOwner(userId);
+      allow get: if isOwner(userId);
+      allow list: if false; // User listing is disabled for privacy.
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Allows public read access to documents, but restricts creation, updates, and deletion to the document uploader.
+     * @description Allows public read access to documents, but restricts write access to the document owner.
      * @path /documents/{documentId}
-     * @allow (get, list) if true
-     * @allow (create) if request.auth.uid == request.resource.data.uploaderId
-     * @allow (update, delete) if request.auth.uid == resource.data.uploaderId
-     * @deny (create) if request.auth.uid != request.resource.data.uploaderId
-     * @deny (update, delete) if request.auth.uid != resource.data.uploaderId
-     * @principle Allows public reads with owner-only writes for published content.
+     * @allow (get, list) if true (public read access).
+     * @allow (create) if the user is signed in and the uploaderId matches their own.
+     * @allow (update, delete) if the user is signed in, the document exists, and the uploaderId matches their own.
+     * @deny (create, update, delete) if the user is not signed in, or the uploaderId does not match their own.
+     * @principle Allows public read access while enforcing document ownership for writes.
      */
     match /documents/{documentId} {
-      // Check if the user is signed in.
       function isSignedIn() {
         return request.auth != null;
       }
 
-      // Check if the requested user id matches the document's uploader id.
       function isOwner(uploaderId) {
-        return request.auth.uid == uploaderId;
+        return isSignedIn() && request.auth.uid == uploaderId;
       }
 
-      // Check if the document exists and the requested user id matches the document's uploader id.
       function isExistingOwner(uploaderId) {
-        return isOwner(uploaderId) && resource.data != null;
+          return isOwner(uploaderId) && resource != null;
       }
 
-      allow get, list: if true;
+      allow get: if true;
+      allow list: if true;
       allow create: if isSignedIn() && request.resource.data.uploaderId == request.auth.uid;
-      allow update: if isSignedIn() && request.resource.data.uploaderId == request.auth.uid;
-      allow delete: if isSignedIn() && request.resource.data.uploaderId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.uploaderId);
+      allow delete: if isExistingOwner(resource.data.uploaderId);
     }
 
     /**
-     * @description Allows any authenticated user to create comments on a document. Only the comment's author can update or delete it.
+     * @description Allows authenticated users to create comments on documents.
      * @path /documents/{documentId}/comments/{commentId}
-     * @allow (create) if request.auth != null
-     * @allow (update, delete) if request.auth.uid == resource.data.userId
-     * @deny (create) if request.auth == null
-     * @deny (update, delete) if request.auth.uid != resource.data.userId
-     * @principle Restricts comment modifications to the original author.
+     * @allow (get, list) if true (public read access).
+     * @allow (create) if the user is signed in.
+     * @deny (update, delete) always (comments cannot be updated or deleted).
+     * @principle Allows authenticated users to create comments while restricting updates and deletes.
      */
     match /documents/{documentId}/comments/{commentId} {
-      // Check if the user is signed in.
       function isSignedIn() {
         return request.auth != null;
       }
 
-      // Check if the requested user id matches the comment's user id.
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-       // Check if the document exists and the requested user id matches the authenticated user id.
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource.data != null;
-      }
-
-      allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow delete: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn();
+      allow update: if false;
+      allow delete: if false;
     }
   }
 }

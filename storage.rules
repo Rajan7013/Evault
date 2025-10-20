@@ -2,17 +2,17 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow users to upload to a path scoped to their user ID.
-    // e.g., documents/some-user-id/my-file.pdf
-    match /documents/{userId}/{allPaths=**} {
-      allow read: if true;
+    // Allow public read access to user avatars
+    match /avatars/{userId}/{fileName} {
+      allow read;
       allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Allow users to read and write their own avatars.
-    match /avatars/{userId}/{allPaths=**} {
-        allow read: if true;
-        allow write: if request.auth != null && request.auth.uid == userId;
+    // Allow authenticated users to upload documents to their own folder.
+    // The client code uploads to a path like: documents/{userId}/{timestamp}-{fileName}
+    match /documents/{userId}/{fileName} {
+      allow read; // Allow anyone to read uploaded documents
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
   }
 }
