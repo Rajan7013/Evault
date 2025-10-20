@@ -1,4 +1,3 @@
-
 'use client';
 
 import { DocumentCard } from '@/components/document-card';
@@ -8,12 +7,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { Card } from './ui/card';
 import { useFirestore } from '@/firebase';
-import { collection, query, where, getDocs, QueryConstraint, orderBy } from 'firebase/firestore';
+import { collection, query, where, getDocs, QueryConstraint, orderBy, limit } from 'firebase/firestore';
 import { useState } from 'react';
 import { Skeleton } from './ui/skeleton';
 import { FirestoreDocument } from '@/lib/types';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
 import { useCollection } from 'react-firebase-hooks/firestore';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+
 
 type Filters = {
   documentType: string;
@@ -43,8 +44,11 @@ export function DocumentsPage() {
     });
     
     const documentsRef = collection(firestore, 'documents');
-    const allQuery = query(documentsRef, orderBy('uploadDate', 'desc'));
-    const [allDocuments, allLoading] = useCollection(allQuery);
+    const recentQuery = query(documentsRef, orderBy('uploadDate', 'desc'), limit(20));
+    const popularQuery = query(documentsRef, orderBy('downloads', 'desc'), limit(20));
+
+    const [recentDocuments, recentLoading] = useCollection(recentQuery);
+    const [popularDocuments, popularLoading] = useCollection(popularQuery);
 
     const handleFilterChange = (filterName: keyof Filters, value: string) => {
         setFilters(prev => ({ ...prev, [filterName]: value }));
@@ -54,9 +58,10 @@ export function DocumentsPage() {
         setLoading(true);
         try {
             let queryConstraints: QueryConstraint[] = [];
+            const searchKeywords = searchQuery.trim().toLowerCase().split(' ').filter(Boolean);
 
-            if (searchQuery.trim()) {
-                queryConstraints.push(where('tags', 'array-contains-any', searchQuery.trim().toLowerCase().split(' ')));
+            if (searchKeywords.length > 0) {
+                 queryConstraints.push(where('tags', 'array-contains-any', searchKeywords));
             }
 
             Object.entries(filters).forEach(([key, value]) => {
@@ -70,13 +75,13 @@ export function DocumentsPage() {
                 }
             });
 
-            if (queryConstraints.length === 0 && !searchQuery.trim()) {
+            if (queryConstraints.length === 0) {
               setSearchResults(null);
               setLoading(false);
               return;
             }
 
-            const q = query(documentsRef, ...queryConstraints);
+            const q = query(documentsRef, ...queryConstraints, orderBy('uploadDate', 'desc'));
             const querySnapshot = await getDocs(q);
             const results = querySnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as FirestoreDocument & { id: string }));
             setSearchResults(results);
@@ -99,11 +104,11 @@ export function DocumentsPage() {
     
     const isFilterActive = searchQuery.trim() !== '' || Object.values(filters).some(v => v !== '');
 
-    const renderDocuments = () => {
-        if (loading || allLoading) {
+    const DocumentGrid = ({ documents, loading: gridLoading, count = 8 }: { documents: any[] | undefined, loading: boolean, count?: number }) => {
+        if (loading || gridLoading) {
             return (
                 <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3 xl:grid-cols-4 mt-6">
-                    {Array.from({ length: 8 }).map((_, i) => (
+                    {Array.from({ length: count }).map((_, i) => (
                         <div key={i} className="flex flex-col space-y-3">
                             <Skeleton className="h-[200px] w-full rounded-xl" />
                             <div className="space-y-2">
@@ -116,7 +121,16 @@ export function DocumentsPage() {
             );
         }
 
-        const documentsToDisplay = searchResults ?? allDocuments?.docs;
+        if (searchResults && searchResults.length === 0) {
+             return (
+                <div className="text-center py-16">
+                    <p className="text-lg text-muted-foreground">No documents found matching your criteria.</p>
+                    <p className="text-sm text-muted-foreground">Try adjusting your search query or filters.</p>
+                </div>
+            );
+        }
+
+        const documentsToDisplay = searchResults ?? documents;
 
         if (documentsToDisplay && documentsToDisplay.length > 0) {
             return (
@@ -128,15 +142,6 @@ export function DocumentsPage() {
             )
         }
         
-        if (searchResults && searchResults.length === 0) {
-             return (
-                <div className="text-center py-16">
-                    <p className="text-lg text-muted-foreground">No documents found matching your criteria.</p>
-                    <p className="text-sm text-muted-foreground">Try adjusting your search query or filters.</p>
-                </div>
-            );
-        }
-
         return <div className="mt-6 text-center text-muted-foreground">No documents found.</div>
     }
 
@@ -189,6 +194,9 @@ export function DocumentsPage() {
                                         <SelectItem value="Word">Word</SelectItem>
                                         <SelectItem value="Lab Manual">Lab Manual</SelectItem>
                                         <SelectItem value="Assignment">Assignment</SelectItem>
+                                        <SelectItem value="Image">Image</SelectItem>
+                                        <SelectItem value="PDF">PDF</SelectItem>
+                                        <SelectItem value="ZIP">ZIP</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <Select value={filters.course} onValueChange={(v) => handleFilterChange('course', v)}>
@@ -202,12 +210,17 @@ export function DocumentsPage() {
                                 <Select value={filters.branch} onValueChange={(v) => handleFilterChange('branch', v)}>
                                     <SelectTrigger className="bg-background/80"><SelectValue placeholder="Branch" /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="Computer Science and Engineering">CSE</SelectItem>
+                                         <SelectItem value="Computer Science and Engineering">CSE</SelectItem>
+                                        <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (AI & ML)</SelectItem>
+                                        <SelectItem value="CSE (Data Science)">CSE (Data Science)</SelectItem>
+                                        <SelectItem value="CSE (Cyber Security)">CSE (Cyber Security)</SelectItem>
                                         <SelectItem value="Information Technology">IT</SelectItem>
                                         <SelectItem value="Electronics and Communication Engineering">ECE</SelectItem>
                                         <SelectItem value="Electrical and Electronics Engineering">EEE</SelectItem>
                                         <SelectItem value="Mechanical Engineering">ME</SelectItem>
                                         <SelectItem value="Civil Engineering">CE</SelectItem>
+                                        <SelectItem value="Aeronautical Engineering">Aeronautical</SelectItem>
+                                        <SelectItem value="Chemical Engineering">Chemical</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <Select value={filters.year} onValueChange={(v) => handleFilterChange('year', v)}>
@@ -251,7 +264,24 @@ export function DocumentsPage() {
                 </Card>
             </Collapsible>
 
-            {renderDocuments()}
+            {isFilterActive ? (
+                <DocumentGrid documents={searchResults} loading={loading} count={8} />
+            ) : (
+                <Tabs defaultValue="recent">
+                    <div className="flex items-center">
+                        <TabsList>
+                        <TabsTrigger value="recent">Recent</TabsTrigger>
+                        <TabsTrigger value="popular">Popular</TabsTrigger>
+                        </TabsList>
+                    </div>
+                    <TabsContent value="recent">
+                        <DocumentGrid documents={recentDocuments?.docs} loading={recentLoading} count={8} />
+                    </TabsContent>
+                    <TabsContent value="popular">
+                        <DocumentGrid documents={popularDocuments?.docs} loading={popularLoading} count={8} />
+                    </TabsContent>
+                </Tabs>
+            )}
         </div>
     );
 }
