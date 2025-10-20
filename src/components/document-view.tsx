@@ -18,8 +18,8 @@ import {
 } from '@/components/ui/sheet';
 import { ScrollArea } from './ui/scroll-area';
 import React, { useState, useRef, MouseEvent } from 'react';
-import { useAuth, useFirestore, useUser } from '@/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useUser } from '@/firebase';
+import { collection, addDoc, serverTimestamp, doc, updateDoc, increment } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -40,30 +40,34 @@ export function DocumentView({ document, onLike }: DocumentViewProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const handlePostComment = async () => {
-    if (!user || !commentText.trim() || !firestore) return;
+  const handlePostComment = () => {
+    if (!user.data || !commentText.trim() || !firestore) return;
 
     const commentsRef = collection(firestore, 'documents', document.id, 'comments');
-    try {
-      await addDoc(commentsRef, {
+    const newComment = {
         text: commentText,
-        userId: user.uid,
+        userId: user.data.uid,
         user: {
-          name: user.displayName,
-          avatarUrl: user.photoURL,
+          name: user.data.displayName,
+          avatarUrl: user.data.photoURL,
         },
         createdAt: serverTimestamp(),
-      });
-      setCommentText('');
-      toast({
-        title: 'Comment posted!',
-      });
-    } catch (error) {
+    };
+    
+    addDoc(commentsRef, newComment)
+    .then(() => {
+        setCommentText('');
+        toast({
+            title: 'Comment posted!',
+        });
+    })
+    .catch((error) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: commentsRef.path,
         operation: 'create',
+        requestResourceData: newComment
       }));
-    }
+    });
   };
 
 
@@ -97,6 +101,20 @@ export function DocumentView({ document, onLike }: DocumentViewProps) {
   const resetZoom = () => {
     setScale(1);
     setPosition({ x: 0, y: 0 });
+  };
+
+  const handleLike = () => {
+    if (!user.data || !firestore) return;
+    const documentRef = doc(firestore, 'documents', document.id);
+    
+    updateDoc(documentRef, {
+      likes: increment(1)
+    }).catch(e => {
+       errorEmitter.emit('permission-error', new FormDataEvent('permission-error', new FirestorePermissionError({
+          path: documentRef.path,
+          operation: 'update',
+       })));
+    });
   };
   
   const getFileViewer = () => {
@@ -195,7 +213,7 @@ export function DocumentView({ document, onLike }: DocumentViewProps) {
       </div>
       
       <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2 rounded-full bg-card/80 p-2 shadow-2xl shadow-primary/20 backdrop-blur-md">
-          <Button variant="ghost" onClick={onLike} className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
+          <Button variant="ghost" onClick={handleLike} className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
               <ThumbsUp className="h-6 w-6" />
           </Button>
 
@@ -238,11 +256,11 @@ export function DocumentView({ document, onLike }: DocumentViewProps) {
                       )}
                   </div>
                   </ScrollArea>
-                  {user && <div className="mt-auto pt-4 border-t">
+                  {user.data && <div className="mt-auto pt-4 border-t">
                   <div className="flex gap-2">
                       <Avatar>
-                      <AvatarImage src={user.photoURL || ''} />
-                      <AvatarFallback>{user.displayName?.charAt(0)}</AvatarFallback>
+                      <AvatarImage src={user.data.photoURL || ''} />
+                      <AvatarFallback>{user.data.displayName?.charAt(0)}</AvatarFallback>
                       </Avatar>
                       <Textarea placeholder="Add a comment..." className="flex-1 bg-input text-foreground" value={commentText} onChange={(e) => setCommentText(e.target.value)} />
                   </div>

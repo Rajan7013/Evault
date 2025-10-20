@@ -15,7 +15,7 @@ export function FirebaseErrorListener() {
       toast({
         variant: 'destructive',
         title: 'Permission Denied',
-        description: `Your request to ${error.public.operation} '${error.public.path}' was denied by security rules.`,
+        description: `Your request to ${error.public.operation} '${error.public.path}' was denied by security rules. Please check your rules.`,
         duration: 9000,
       });
     };

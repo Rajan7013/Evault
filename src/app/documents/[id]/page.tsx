@@ -11,14 +11,34 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection } from 'react-firebase-hooks/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { useEffect } from 'react';
 
 export default function DocumentPage() {
   const params = useParams();
   const id = params.id as string;
   const firestore = useFirestore();
-  const user = useUser();
+  const { data: user } = useUser();
   const documentRef = doc(firestore, 'documents', id);
+
   const [documentSnapshot, loading, error] = useDocument(documentRef);
+
+  useEffect(() => {
+    if (documentSnapshot?.exists()) {
+      // Increment views only if the user is not the uploader
+      const data = documentSnapshot.data();
+      if (user && data && user.uid !== data.uploaderId) {
+        updateDoc(documentRef, {
+          views: increment(1)
+        }).catch(e => {
+           errorEmitter.emit('permission-error', new FirestorePermissionError({
+              path: documentRef.path,
+              operation: 'update',
+           }));
+        });
+      }
+    }
+  }, [documentSnapshot, documentRef, user]);
+
 
   const commentsRef = collection(firestore, 'documents', id, 'comments');
   const [commentsSnapshot] = useCollection(commentsRef);
