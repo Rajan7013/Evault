@@ -4,6 +4,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { FirebaseProvider } from './provider';
 import { initializeFirebase } from '.';
+import { FirebaseErrorListener } from '@/components/firebase-error-listener';
 
 /**
  * Provides the Firebase app, auth, and firestore instances to the component tree, for use in client components.
@@ -24,6 +25,7 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
       firestore={firestore}
       storage={storage}
     >
+      <FirebaseErrorListener />
       {children}
     </FirebaseProvider>
   );
