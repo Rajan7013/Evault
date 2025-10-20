@@ -180,7 +180,7 @@ export function DocumentsPage() {
                         </div>
                         
                         <CollapsibleContent>
-                             <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2 pt-2">
+                             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2">
                                 <Select value={filters.documentType} onValueChange={(v) => handleFilterChange('documentType', v)}>
                                     <SelectTrigger className="bg-background/80"><SelectValue placeholder="Type" /></SelectTrigger>
                                     <SelectContent>
@@ -223,6 +223,12 @@ export function DocumentsPage() {
                                         <SelectItem value="Chemical Engineering">Chemical Engineering</SelectItem>
                                     </SelectContent>
                                 </Select>
+                                 <Input
+                                    placeholder="Subject"
+                                    className="bg-background/80"
+                                    value={filters.subject}
+                                    onChange={(e) => handleFilterChange('subject', e.target.value)}
+                                />
                                 <Select value={filters.year} onValueChange={(v) => handleFilterChange('year', v)}>
                                     <SelectTrigger className="bg-background/80"><SelectValue placeholder="Year" /></SelectTrigger>
                                     <SelectContent>
@@ -246,12 +252,6 @@ export function DocumentsPage() {
                                     <SelectItem value="R25">R25</SelectItem>
                                     </SelectContent>
                                 </Select>
-                                <Input
-                                    placeholder="Subject"
-                                    className="bg-background/80"
-                                    value={filters.subject}
-                                    onChange={(e) => handleFilterChange('subject', e.target.value)}
-                                />
                                 <Input
                                     placeholder="Subject Code"
                                     className="bg-background/80"
