@@ -114,10 +114,17 @@ export function SearchPage() {
                         <SelectContent>
                             <SelectItem value="Notes">Notes</SelectItem>
                             <SelectItem value="Exam Paper">Exam Paper</SelectItem>
-                            <SelectItem value="PPT">PPT</SelectItem>
-                            <SelectItem value="Word">Word</SelectItem>
-                            <SelectItem value="Lab Manual">Lab Manual</SelectItem>
                             <SelectItem value="Assignment">Assignment</SelectItem>
+                            <SelectItem value="Image">Image</SelectItem>
+                            <SelectItem value="PPT">PPT</SelectItem>
+                            <SelectItem value="PDF">PDF</SelectItem>
+                            <SelectItem value="Word Document">Word Document</SelectItem>
+                            <SelectItem value="Lab Manual">Lab Manual</SelectItem>
+                            <SelectItem value="ZIP">ZIP</SelectItem>
+                            <SelectItem value="JSON">JSON</SelectItem>
+                            <SelectItem value="CSV">CSV</SelectItem>
+                            <SelectItem value="Certificate">Certificate</SelectItem>
+                            <SelectItem value="Resume">Resume</SelectItem>
                         </SelectContent>
                     </Select>
                     <Select value={filters.course} onValueChange={(v) => handleFilterChange('course', v)}>
@@ -131,15 +138,15 @@ export function SearchPage() {
                     <Select value={filters.branch} onValueChange={(v) => handleFilterChange('branch', v)}>
                         <SelectTrigger className="bg-background/80"><SelectValue placeholder="Branch" /></SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="Computer Science and Engineering">Computer Science and Engineering (CSE)</SelectItem>
-                            <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (Artificial Intelligence and Machine Learning)</SelectItem>
+                            <SelectItem value="Computer Science and Engineering">Computer Science and Engineering</SelectItem>
+                            <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (AI & ML)</SelectItem>
                             <SelectItem value="CSE (Data Science)">CSE (Data Science)</SelectItem>
                             <SelectItem value="CSE (Cyber Security)">CSE (Cyber Security)</SelectItem>
-                            <SelectItem value="Information Technology">Information Technology (IT)</SelectItem>
-                            <SelectItem value="Electronics and Communication Engineering">Electronics and Communication Engineering (ECE)</SelectItem>
-                            <SelectItem value="Electrical and Electronics Engineering">Electrical and Electronics Engineering (EEE)</SelectItem>
-                            <SelectItem value="Mechanical Engineering">Mechanical Engineering (ME)</SelectItem>
-                            <SelectItem value="Civil Engineering">Civil Engineering (CE)</SelectItem>
+                            <SelectItem value="Information Technology">Information Technology</SelectItem>
+                            <SelectItem value="Electronics and Communication Engineering">Electronics and Communication Engineering</SelectItem>
+                            <SelectItem value="Electrical and Electronics Engineering">Electrical and Electronics Engineering</SelectItem>
+                            <SelectItem value="Mechanical Engineering">Mechanical Engineering</SelectItem>
+                            <SelectItem value="Civil Engineering">Civil Engineering</SelectItem>
                             <SelectItem value="Aeronautical Engineering">Aeronautical Engineering</SelectItem>
                             <SelectItem value="Chemical Engineering">Chemical Engineering</SelectItem>
                         </SelectContent>
@@ -221,3 +228,5 @@ export function SearchPage() {
         </div>
     );
 }
+
+    
