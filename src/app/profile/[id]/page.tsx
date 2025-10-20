@@ -13,38 +13,31 @@ import { Mail, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
 import { useMemo } from 'react';
 
-function useUserProfile(id: string) {
-    const firestore = useFirestore();
-    const userRef = useMemo(() => doc(firestore, 'users', id), [firestore, id]);
-    const [userSnapshot, loading, error] = useDocument(userRef);
-
-    const user = useMemo(() => {
-        if (loading || error || !userSnapshot?.exists()) {
-            return null;
-        }
-        const userData = userSnapshot.data();
-        const creationTime = userData.createdAt?.toDate ? userData.createdAt.toDate() : new Date(userData.createdAt);
-        return {
-          ...userData,
-          photoURL: userData.photoURL || '',
-          metadata: {
-              creationTime: creationTime
-          }
-        };
-    }, [userSnapshot, loading, error]);
-
-    return { user, loading, error };
-}
-
-
 export default function ProfilePage() {
   const { id } = useParams();
   const firestore = useFirestore();
-  const { user, loading: userLoading, error: userError } = useUserProfile(id as string);
+  
+  const userRef = useMemo(() => doc(firestore, 'users', id as string), [firestore, id]);
+  const [userSnapshot, userLoading, userError] = useDocument(userRef);
   
   const documentsRef = collection(firestore, 'documents');
   const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id));
-  const [documents, documentsLoading] = useCollection(userDocumentsQuery);
+  const [documentsSnapshot, documentsLoading] = useCollection(userDocumentsQuery);
+
+  const user = useMemo(() => {
+    if (!userSnapshot || !userSnapshot.exists()) return null;
+    const userData = userSnapshot.data();
+    const creationTime = userData.createdAt?.toDate ? userData.createdAt.toDate() : new Date(userData.createdAt);
+    return {
+      ...userData,
+      photoURL: userData.photoURL || '',
+      displayName: userData.displayName || 'Anonymous',
+      email: userData.email || '',
+      metadata: {
+        creationTime: creationTime
+      }
+    };
+  }, [userSnapshot]);
 
   if (userLoading) {
     return (
@@ -119,9 +112,9 @@ export default function ProfilePage() {
                         </div>
                     ))}
                 </div>
-            ) : documents && documents.docs.length > 0 ? (
+            ) : documentsSnapshot && documentsSnapshot.docs.length > 0 ? (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {documents.docs.map(doc => (
+                    {documentsSnapshot.docs.map(doc => (
                         <DocumentCard key={doc.id} document={{ ...doc.data(), id: doc.id } as FirestoreDocument & { id: string }} />
                     ))}
                 </div>
