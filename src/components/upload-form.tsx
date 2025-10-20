@@ -23,7 +23,7 @@ import { X, WandSparkles, Loader2, UploadCloud } from 'lucide-react';
 import { suggestDocumentTags } from '@/ai/flows/suggest-document-tags';
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirestore, useStorage } from '@/firebase';
-import { collection, addDoc, serverTimestamp } from 'firestore/lite';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { useRouter } from 'next/navigation';
 import { Progress } from './ui/progress';
