@@ -132,11 +132,16 @@ export function SearchPage() {
                         <SelectTrigger className="bg-background/80"><SelectValue placeholder="Branch" /></SelectTrigger>
                         <SelectContent>
                             <SelectItem value="Computer Science and Engineering">CSE</SelectItem>
+                            <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (AI & ML)</SelectItem>
+                            <SelectItem value="CSE (Data Science)">CSE (Data Science)</SelectItem>
+                            <SelectItem value="CSE (Cyber Security)">CSE (Cyber Security)</SelectItem>
                             <SelectItem value="Information Technology">IT</SelectItem>
                             <SelectItem value="Electronics and Communication Engineering">ECE</SelectItem>
                             <SelectItem value="Electrical and Electronics Engineering">EEE</SelectItem>
                             <SelectItem value="Mechanical Engineering">ME</SelectItem>
                             <SelectItem value="Civil Engineering">CE</SelectItem>
+                            <SelectItem value="Aeronautical Engineering">Aeronautical</SelectItem>
+                            <SelectItem value="Chemical Engineering">Chemical</SelectItem>
                         </SelectContent>
                     </Select>
                     <Select value={filters.year} onValueChange={(v) => handleFilterChange('year', v)}>
@@ -180,7 +185,7 @@ export function SearchPage() {
 
             <div>
                 {loading ? (
-                    <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3 xl:grid-cols-4 mt-6">
+                    <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-4 mt-6">
                         {Array.from({ length: 8 }).map((_, i) => (
                             <div key={i} className="flex flex-col space-y-3">
                                 <Skeleton className="h-[200px] w-full rounded-xl" />
