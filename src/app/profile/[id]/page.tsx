@@ -22,25 +22,28 @@ function useUserProfile(id: string) {
     }
     
     if (loading || !userSnapshot?.exists()) {
-        return [null, loading] as const;
+        return { user: null, loading: true };
     }
 
     const user = userSnapshot.data();
     const creationTime = user.createdAt?.toDate ? user.createdAt.toDate() : user.createdAt;
 
-    return [{ 
-      ...user,
-      photoURL: user.photoURL || '',
-      metadata: {
-          creationTime: creationTime
-      }
-    }, loading] as const;
+    return { 
+      user: {
+        ...user,
+        photoURL: user.photoURL || '',
+        metadata: {
+            creationTime: creationTime
+        }
+      }, 
+      loading: false 
+    };
 }
 
 export default function ProfilePage() {
   const { id } = useParams();
   const firestore = useFirestore();
-  const [user, userLoading] = useUserProfile(id as string);
+  const { user, loading: userLoading } = useUserProfile(id as string);
   
   const documentsRef = collection(firestore, 'documents');
   const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id));
