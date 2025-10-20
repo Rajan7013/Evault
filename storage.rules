@@ -2,26 +2,17 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-
-    // Helper function to check if the user is authenticated
-    function isAuthenticated() {
-      return request.auth != null;
+    // Allow users to upload to a path scoped to their user ID.
+    // e.g., documents/some-user-id/my-file.pdf
+    match /documents/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Rules for user avatars
-    match /avatars/{userId}/{fileName} {
-      // Anyone can read avatars
-      allow read: if true;
-      // Only the authenticated user can upload their own avatar
-      allow write: if isAuthenticated() && request.auth.uid == userId;
-    }
-
-    // Rules for documents
-    match /documents/{userId}/{fileName} {
-      // Anyone can read documents
-      allow read: if true;
-      // Only the authenticated user can upload their own documents
-      allow write: if isAuthenticated() && request.auth.uid == userId;
+    // Allow users to read and write their own avatars.
+    match /avatars/{userId}/{allPaths=**} {
+        allow read: if true;
+        allow write: if request.auth != null && request.auth.uid == userId;
     }
   }
 }
