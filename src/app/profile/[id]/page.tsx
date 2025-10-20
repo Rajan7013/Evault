@@ -12,7 +12,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Mail, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
 
-// Custom hook to get user data from firestore users collection by id
 function useUserProfile(id: string) {
     const firestore = useFirestore();
     const userRef = doc(firestore, 'users', id);
@@ -20,29 +19,22 @@ function useUserProfile(id: string) {
 
     if (error) {
         console.error("Error fetching user:", error);
+    }
+    
+    if (loading || !userSnapshot?.exists()) {
         return [null, loading] as const;
     }
-    
-    if (loading) {
-        return [null, true] as const;
-    }
 
-    if (userSnapshot?.exists()) {
-      const user = userSnapshot.data();
-      // The creationTime might be a Firestore Timestamp, so we need to convert it.
-      const creationTime = user.createdAt?.toDate ? user.createdAt.toDate() : user.createdAt;
+    const user = userSnapshot.data();
+    const creationTime = user.createdAt?.toDate ? user.createdAt.toDate() : user.createdAt;
 
-      return [{ 
-        ...user,
-        // Ensure photoURL is present, even if it's an empty string.
-        photoURL: user.photoURL || '',
-        metadata: {
-            creationTime: creationTime
-        }
-      }, loading] as const;
-    }
-    
-    return [null, loading] as const;
+    return [{ 
+      ...user,
+      photoURL: user.photoURL || '',
+      metadata: {
+          creationTime: creationTime
+      }
+    }, loading] as const;
 }
 
 export default function ProfilePage() {
