@@ -1,3 +1,4 @@
+
 'use client';
 
 import { DownloadCloud, WifiOff } from 'lucide-react';
@@ -11,20 +12,6 @@ export function DownloadsPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <DownloadCloud className="h-10 w-10 text-primary" />
-          <div>
-            <h1 className="font-headline text-3xl font-bold md:text-4xl text-foreground">
-              My Downloads
-            </h1>
-            <p className="text-muted-foreground mt-1">
-              Documents you have saved for offline access.
-            </p>
-          </div>
-        </div>
-      </div>
-
       {downloadedDocuments.length > 0 ? (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {/* Downloaded documents would be listed here */}
@@ -44,3 +31,5 @@ export function DownloadsPage() {
     </div>
   );
 }
+
+    

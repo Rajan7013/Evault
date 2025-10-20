@@ -86,12 +86,6 @@ export function SearchPage() {
 
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex items-center">
-                <h1 className="font-headline text-3xl font-bold md:text-4xl text-foreground">
-                    Search Documents
-                </h1>
-            </div>
-
             <Card className="p-4 shadow-lg shadow-primary/10 bg-card/50 border-border/20">
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col md:flex-row gap-4">
@@ -230,4 +224,6 @@ export function SearchPage() {
 }
 
     
+    
+
     

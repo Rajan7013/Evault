@@ -150,12 +150,6 @@ export function DocumentsPage() {
 
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex items-center justify-between flex-wrap gap-4">
-                <h1 className="font-headline text-3xl font-bold md:text-4xl text-foreground">
-                    Browse Documents
-                </h1>
-            </div>
-
             <Collapsible>
                 <Card className="p-4 shadow-lg shadow-primary/10 bg-card/50 border-border/20">
                     <div className="flex flex-col gap-4">
@@ -293,4 +287,6 @@ export function DocumentsPage() {
 }
 
     
+    
+
     
