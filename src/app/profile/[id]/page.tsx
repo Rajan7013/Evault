@@ -3,7 +3,7 @@
 import { AppLayout } from '@/components/app-layout';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useFirestore } from '@/firebase';
-import { FirestoreDocument } from '@/lib/types';
+import { type FirestoreDocument } from '@/lib/types';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
 import { notFound, useParams } from 'next/navigation';
@@ -11,35 +11,22 @@ import { DocumentCard } from '@/components/document-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Mail, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
-import { useMemo } from 'react';
 
 export default function ProfilePage() {
   const { id } = useParams();
   const firestore = useFirestore();
   
-  const userRef = useMemo(() => doc(firestore, 'users', id as string), [firestore, id]);
+  // Directly create the document and collection references
+  const userRef = doc(firestore, 'users', id as string);
+  const documentsRef = collection(firestore, 'documents');
+  
   const [userSnapshot, userLoading, userError] = useDocument(userRef);
   
-  const documentsRef = collection(firestore, 'documents');
   const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id));
   const [documentsSnapshot, documentsLoading] = useCollection(userDocumentsQuery);
 
-  const user = useMemo(() => {
-    if (!userSnapshot || !userSnapshot.exists()) return null;
-    const userData = userSnapshot.data();
-    const creationTime = userData.createdAt?.toDate ? userData.createdAt.toDate() : new Date(userData.createdAt);
-    return {
-      ...userData,
-      photoURL: userData.photoURL || '',
-      displayName: userData.displayName || 'Anonymous',
-      email: userData.email || '',
-      metadata: {
-        creationTime: creationTime
-      }
-    };
-  }, [userSnapshot]);
-
-  if (userLoading) {
+  // 1. Handle Loading State First
+  if (userLoading || documentsLoading) {
     return (
         <AppLayout>
             <div className="w-full max-w-4xl mx-auto flex flex-col gap-8">
@@ -69,9 +56,14 @@ export default function ProfilePage() {
     );
   }
 
-  if (userError || !user) {
+  // 2. Handle Error or Not Found State After Loading
+  if (userError || !userSnapshot || !userSnapshot.exists()) {
     notFound();
   }
+
+  // 3. Render Content When Data is Ready
+  const user = userSnapshot.data();
+  const creationTime = user.createdAt?.toDate ? user.createdAt.toDate() : new Date(user.createdAt);
 
   return (
     <AppLayout>
@@ -88,10 +80,10 @@ export default function ProfilePage() {
                         <Mail className="h-4 w-4" />
                         <span>{user.email}</span>
                     </div>
-                    {user.metadata?.creationTime && 
+                    {creationTime && 
                         <div className="flex items-center gap-2">
                             <Calendar className="h-4 w-4" />
-                            <span>Joined {format(new Date(user.metadata.creationTime), 'MMMM yyyy')}</span>
+                            <span>Joined {format(creationTime, 'MMMM yyyy')}</span>
                         </div>
                     }
                 </div>
@@ -100,19 +92,7 @@ export default function ProfilePage() {
 
         <div>
             <h2 className="font-headline text-2xl font-bold text-foreground mb-4">Uploaded Documents</h2>
-            {documentsLoading ? (
-                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className="flex flex-col space-y-3">
-                            <Skeleton className="h-[200px] w-full rounded-xl" />
-                            <div className="space-y-2">
-                                <Skeleton className="h-4 w-4/5" />
-                                <Skeleton className="h-4 w-2/5" />
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            ) : documentsSnapshot && documentsSnapshot.docs.length > 0 ? (
+            {documentsSnapshot && documentsSnapshot.docs.length > 0 ? (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                     {documentsSnapshot.docs.map(doc => (
                         <DocumentCard key={doc.id} document={{ ...doc.data(), id: doc.id } as FirestoreDocument & { id: string }} />
@@ -121,7 +101,6 @@ export default function ProfilePage() {
             ) : (
                 <div className="text-center py-16 bg-card/50 rounded-lg border-2 border-dashed border-border">
                     <p className="text-lg text-muted-foreground">No documents uploaded yet.</p>
-
                 </div>
             )}
         </div>
