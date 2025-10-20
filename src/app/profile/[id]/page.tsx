@@ -11,44 +11,36 @@ import { DocumentCard } from '@/components/document-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Mail, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
+import { useMemo } from 'react';
 
 function useUserProfile(id: string) {
     const firestore = useFirestore();
-    const userRef = doc(firestore, 'users', id);
+    const userRef = useMemo(() => doc(firestore, 'users', id), [firestore, id]);
     const [userSnapshot, loading, error] = useDocument(userRef);
 
-    if (error) {
-        console.error("Error fetching user:", error);
-    }
-    
-    if (loading || !userSnapshot) {
-        return { user: null, loading: true };
-    }
-
-    if (!userSnapshot.exists()) {
-        return { user: null, loading: false };
-    }
-
-    const user = userSnapshot.data();
-    // The `createdAt` field from Firestore is a Timestamp object. It has a `toDate()` method.
-    const creationTime = user.createdAt?.toDate ? user.createdAt.toDate() : new Date(user.createdAt);
-
-    return { 
-      user: {
-        ...user,
-        photoURL: user.photoURL || '',
-        metadata: {
-            creationTime: creationTime
+    const user = useMemo(() => {
+        if (loading || error || !userSnapshot?.exists()) {
+            return null;
         }
-      }, 
-      loading: false 
-    };
+        const userData = userSnapshot.data();
+        const creationTime = userData.createdAt?.toDate ? userData.createdAt.toDate() : new Date(userData.createdAt);
+        return {
+          ...userData,
+          photoURL: userData.photoURL || '',
+          metadata: {
+              creationTime: creationTime
+          }
+        };
+    }, [userSnapshot, loading, error]);
+
+    return { user, loading, error };
 }
+
 
 export default function ProfilePage() {
   const { id } = useParams();
   const firestore = useFirestore();
-  const { user, loading: userLoading } = useUserProfile(id as string);
+  const { user, loading: userLoading, error: userError } = useUserProfile(id as string);
   
   const documentsRef = collection(firestore, 'documents');
   const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id));
@@ -84,7 +76,7 @@ export default function ProfilePage() {
     );
   }
 
-  if (!user) {
+  if (userError || !user) {
     notFound();
   }
 
