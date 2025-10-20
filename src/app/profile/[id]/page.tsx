@@ -1,4 +1,3 @@
-
 'use client';
 import { AppLayout } from '@/components/app-layout';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -13,16 +12,19 @@ import { Mail, Calendar, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
-export default function ProfilePage() {
+export default function PublicProfilePage() {
   const { id } = useParams();
   const firestore = useFirestore();
+
+  // --- Start of Data Fetching ---
 
   const userRef = doc(firestore, 'users', id as string);
   const [userSnapshot, userLoading, userError] = useDocument(userRef);
 
   const documentsRef = collection(firestore, 'documents');
-  const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id));
+  const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id as string));
   const [documentsSnapshot, documentsLoading, documentsError] = useCollection(userDocumentsQuery);
+
 
   // --- Start of Render Logic ---
 
@@ -56,40 +58,19 @@ export default function ProfilePage() {
       </AppLayout>
     );
   }
-
-  // 2. Handle Error States
-  if (userError || documentsError) {
-     return (
-      <AppLayout>
-        <div className="w-full max-w-4xl mx-auto">
-          <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Error Fetching Data</AlertTitle>
-            <AlertDescription>
-              <p>There was an error loading the profile data. This can happen if the database queries are misconfigured or if there are issues with security rules.</p>
-              <p className="mt-2 font-mono text-xs">
-                <strong>User Error:</strong> {userError?.message || 'None'}
-                <br />
-                <strong>Documents Error:</strong> {documentsError?.message || 'None'}
-              </p>
-            </AlertDescription>
-          </Alert>
-        </div>
-      </AppLayout>
-    );
-  }
   
-  // 3. Handle Not Found State
-  if (!userSnapshot || !userSnapshot.exists()) {
-    notFound();
+  // 2. Handle Not Found or Error State for the User
+  if (userError || !userSnapshot?.exists()) {
+    return notFound();
   }
 
-  // 4. Render Content
+  // 3. Render Content
   const user = userSnapshot.data();
+  const photoURL = user?.photoURL || '';
   
   // Safely get the creation date
   let creationTime: Date | null = null;
-  if (user.createdAt && typeof (user.createdAt as Timestamp).toDate === 'function') {
+  if (user.createdAt && typeof (user.createdAt as Timestamp)?.toDate === 'function') {
     creationTime = (user.createdAt as Timestamp).toDate();
   }
 
@@ -98,7 +79,7 @@ export default function ProfilePage() {
       <div className="w-full max-w-4xl mx-auto flex flex-col gap-8">
         <div className="flex flex-col sm:flex-row items-center gap-6 p-8 bg-card/50 rounded-xl">
             <Avatar className="w-32 h-32 text-4xl border-4 border-primary">
-                <AvatarImage src={user.photoURL || ''} alt={user.displayName || 'User'} />
+                <AvatarImage src={photoURL} alt={user.displayName || 'User'} />
                 <AvatarFallback>{user.displayName?.charAt(0)}</AvatarFallback>
             </Avatar>
             <div className="text-center sm:text-left">
@@ -120,16 +101,31 @@ export default function ProfilePage() {
 
         <div>
             <h2 className="font-headline text-2xl font-bold text-foreground mb-4">Uploaded Documents</h2>
-            {documentsSnapshot && documentsSnapshot.docs.length > 0 ? (
+            
+            {/* Handle Document Errors Separately */}
+            {documentsError && (
+                <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>Could Not Load Documents</AlertTitle>
+                    <AlertDescription>
+                        There was an error fetching this user's documents. This might be due to a misconfigured database query.
+                        <p className="mt-2 font-mono text-xs">{documentsError.message}</p>
+                    </AlertDescription>
+                </Alert>
+            )}
+
+            {!documentsError && documentsSnapshot && documentsSnapshot.docs.length > 0 ? (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                     {documentsSnapshot.docs.map(doc => (
                         <DocumentCard key={doc.id} document={{ ...doc.data(), id: doc.id } as FirestoreDocument & { id: string }} />
                     ))}
                 </div>
             ) : (
-                <div className="text-center py-16 bg-card/50 rounded-lg border-2 border-dashed border-border">
-                    <p className="text-lg text-muted-foreground">No documents uploaded yet.</p>
-                </div>
+                !documentsError && (
+                    <div className="text-center py-16 bg-card/50 rounded-lg border-2 border-dashed border-border">
+                        <p className="text-lg text-muted-foreground">No documents uploaded yet.</p>
+                    </div>
+                )
             )}
         </div>
       </div>

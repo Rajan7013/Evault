@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -42,13 +41,14 @@ export function UserNav() {
   }
 
   const userInitial = user.displayName ? user.displayName.charAt(0).toUpperCase() : '?';
+  const photoURL = user.photoURL || '';
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-9 w-9 rounded-full">
           <Avatar className="h-9 w-9 border-2 border-transparent hover:border-accent transition-colors">
-            {user.photoURL && <AvatarImage src={user.photoURL} alt={user.displayName || 'User'} />}
+            <AvatarImage src={photoURL} alt={user.displayName || 'User'} />
             <AvatarFallback>{userInitial}</AvatarFallback>
           </Avatar>
         </Button>
@@ -65,9 +65,15 @@ export function UserNav() {
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem asChild>
+            <Link href="/profile">
+              <UserIcon className="mr-2" />
+              <span>My Profile</span>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
             <Link href={`/profile/${user.uid}`}>
               <UserIcon className="mr-2" />
-              <span>Profile</span>
+              <span>Public Profile</span>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>

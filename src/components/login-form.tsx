@@ -31,7 +31,7 @@ const formSchema = z.object({
 export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const auth = useAuth();
-  const user = useUser();
+  const { data: user, loading: userLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -44,10 +44,10 @@ export function LoginForm() {
   });
 
   useEffect(() => {
-    if (user) {
+    if (!userLoading && user) {
       router.push('/');
     }
-  }, [user, router]);
+  }, [user, userLoading, router]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!auth) return;
@@ -58,7 +58,7 @@ export function LoginForm() {
         title: 'Login Successful',
         description: "You're now logged in.",
       });
-      // No longer redirecting here, the useEffect will handle it.
+      // The useEffect will handle the redirect.
     } catch (error: any) {
       toast({
         variant: 'destructive',

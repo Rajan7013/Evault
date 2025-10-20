@@ -53,7 +53,7 @@ export function SignupForm() {
   const [isLoading, setIsLoading] = useState(false);
   const auth = useAuth();
   const firestore = useFirestore();
-  const user = useUser();
+  const { data: user, loading: userLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
   const [passwordStrength, setPasswordStrength] = useState<PasswordStrength>({
@@ -81,10 +81,10 @@ export function SignupForm() {
   const password = form.watch('password');
   
   useEffect(() => {
-    if (user) {
+    if (!userLoading && user) {
       router.push('/');
     }
-  }, [user, router]);
+  }, [user, userLoading, router]);
 
   useEffect(() => {
     let score = 0;
@@ -117,9 +117,12 @@ export function SignupForm() {
 
       const user = userCredential.user;
       const fullName = `${values.firstName} ${values.lastName}`;
+      
+      const photoURL = `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(fullName)}`;
 
       await updateProfile(user, {
         displayName: fullName,
+        photoURL: photoURL
       });
 
       await setDoc(doc(firestore, 'users', user.uid), {
@@ -127,6 +130,7 @@ export function SignupForm() {
         displayName: fullName,
         email: user.email,
         createdAt: new Date(),
+        photoURL: photoURL,
       });
 
       toast({
