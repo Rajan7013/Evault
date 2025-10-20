@@ -44,11 +44,22 @@ export function Header() {
       setIsOnline(navigator.onLine);
     };
 
-    // Set initial dark mode state
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    // Set initial dark mode state from documentElement
     const isDarkTheme = document.documentElement.classList.contains('dark');
     setIsDark(isDarkTheme);
 
+    // Add a MutationObserver to watch for class changes on the root element
+    const observer = new MutationObserver((mutations) => {
+        mutations.forEach((mutation) => {
+            if (mutation.attributeName === 'class') {
+                const newIsDark = (mutation.target as HTMLElement).classList.contains('dark');
+                setIsDark(newIsDark);
+            }
+        });
+    });
+
+    observer.observe(document.documentElement, { attributes: true });
+    
     window.addEventListener('scroll', handleScroll);
     window.addEventListener('online', handleOnlineStatus);
     window.addEventListener('offline', handleOnlineStatus);
@@ -58,6 +69,7 @@ export function Header() {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('online', handleOnlineStatus);
       window.removeEventListener('offline', handleOnlineStatus);
+      observer.disconnect();
     };
   }, []);
 
@@ -68,12 +80,10 @@ export function Header() {
   };
 
   const toggleTheme = () => {
-    const newIsDark = !isDark;
-    setIsDark(newIsDark);
-    if (newIsDark) {
-      document.documentElement.classList.add('dark');
-    } else {
+    if (isDark) {
       document.documentElement.classList.remove('dark');
+    } else {
+      document.documentElement.classList.add('dark');
     }
   };
 
@@ -86,7 +96,7 @@ export function Header() {
 
   return (
     <header className={cn(
-      "sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-card/80 px-4 transition-all duration-300 backdrop-blur-sm lg:h-[70px] lg:px-6",
+      "sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-header/80 px-4 transition-all duration-300 backdrop-blur-sm lg:h-[70px] lg:px-6",
       scrolled ? "shadow-md border-border" : "border-transparent"
     )}>
       <div className="flex items-center gap-3">
@@ -170,7 +180,7 @@ export function Header() {
             <span className="sr-only">Toggle navigation menu</span>
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="flex flex-col p-0 bg-card/95 border-r-border backdrop-blur-sm">
+        <SheetContent side="left" className="flex flex-col p-0 bg-header/95 border-r-border backdrop-blur-sm">
            <div className="flex h-16 items-center border-b px-4 lg:h-[70px] lg:px-6">
               <Link href="/" className="flex items-center gap-3 font-headline text-2xl font-bold text-primary">
                 <BookCopy className="h-7 w-7" />

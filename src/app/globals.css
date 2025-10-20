@@ -24,6 +24,9 @@
     --input: 214.3 31.8% 91.4%;
     --ring: 217.2 91.2% 59.8%;
     --radius: 0.5rem;
+
+    --header-background: 0 0% 100%;
+    --header-foreground: 222 84% 4.9%;
   }
 
   .dark {
@@ -46,6 +49,9 @@
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
     --ring: 217.2 91.2% 59.8%;
+
+    --header-background: 222 84% 3.9%;
+    --header-foreground: 210 40% 98%;
   }
 }
 
