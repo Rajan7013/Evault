@@ -46,34 +46,34 @@ export function DocumentCard({ document }: DocumentCardProps) {
 
   return (
     <Link href={`/documents/${document.id}`} className="block group">
-      <Card className="flex flex-col h-full bg-card hover:border-accent transition-all duration-300 transform motion-reduce:transform-none group-hover:-translate-y-1 group-hover:shadow-lg group-hover:shadow-accent/20">
+      <Card className="flex flex-col h-full bg-card hover:border-primary transition-all duration-300 transform motion-reduce:transform-none group-hover:-translate-y-1.5 group-hover:shadow-xl group-hover:shadow-primary/20">
         <CardHeader className="p-4">
           <div className="relative w-full h-48 mb-4 overflow-hidden rounded-lg">
             <Image
-              src={document.thumbnailUrl || "https://placehold.co/400x300/1A1A2E/EAEAEA/png?text=AcadeShare"}
+              src={document.thumbnailUrl || "https://placehold.co/400x300/F0F4F7/72BCD4/png?text=AcadeShare"}
               alt={document.title}
               fill
               className="rounded-lg object-cover transition-transform duration-500 group-hover:scale-105"
               data-ai-hint={document.thumbnailHint}
             />
-             <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
              <div className="absolute top-2 right-2">
                 <Badge 
                     variant={getBadgeVariant(document.documentType)} 
-                    className={cn(getBadgeClass(document.documentType))}
+                    className={cn('shadow-lg', getBadgeClass(document.documentType))}
                 >
                     {document.documentType}
                 </Badge>
             </div>
           </div>
-          <CardTitle className="text-lg font-semibold leading-tight h-12 overflow-hidden text-foreground group-hover:text-primary transition-colors">{document.title}</CardTitle>
+          <CardTitle className="text-lg font-semibold leading-tight h-12 overflow-hidden text-card-foreground group-hover:text-primary transition-colors">{document.title}</CardTitle>
           <CardDescription className="flex items-center justify-between text-sm pt-2 text-muted-foreground">
             <div className="flex items-center gap-2">
               <Avatar className="h-6 w-6">
                 <AvatarImage src={document.uploader.avatarUrl} />
                 <AvatarFallback>{document.uploader.name?.charAt(0)}</AvatarFallback>
               </Avatar>
-              <span>{document.uploader.name}</span>
+              <span className="font-medium">{document.uploader.name}</span>
             </div>
             <span className="text-xs">{formatDistanceToNow(new Date(document.uploadDate), { addSuffix: true })}</span>
           </CardDescription>

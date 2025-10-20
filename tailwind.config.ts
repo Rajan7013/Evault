@@ -10,9 +10,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['Inter', 'sans-serif'],
-        headline: ['Space Grotesk', 'sans-serif'],
-        code: ['monospace'],
+        body: ['var(--font-body)', 'sans-serif'],
+        headline: ['var(--font-headline)', 'sans-serif'],
       },
       colors: {
         border: 'hsl(var(--border))',
@@ -48,16 +47,6 @@ export default {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        'deep-night-blue': '#1A1A2E',
-        'dark-slate': '#2E2E4A',
-        'electric-blue': '#4A90E2',
-        'hot-pink': '#FF69B4',
-        'deep-purple': '#8A2BE2',
-        'off-white': '#EAEAEA',
-        'light-gray': '#B0B0B0',
-        'gray-blue': '#3A3A5B',
-        'vibrant-green': '#4CAF50',
-        'vibrant-red': '#F44336'
       },
       borderRadius: {
         lg: 'var(--radius)',

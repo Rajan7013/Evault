@@ -23,7 +23,7 @@ import { X, WandSparkles, Loader2, UploadCloud } from 'lucide-react';
 import { suggestDocumentTags } from '@/ai/flows/suggest-document-tags';
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirestore, useStorage } from '@/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from 'firestore/lite';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { useRouter } from 'next/navigation';
 import { Progress } from './ui/progress';
@@ -144,7 +144,7 @@ export function UploadForm() {
                     setUploadStatus('processing');
                     try {
                         const fileUrl = await getDownloadURL(uploadTask.snapshot.ref);
-                        const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/1A1A2E/EAEAEA/png?text=${values.documentType}`;
+                        const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/F0F4F7/72BCD4/png?text=${values.documentType}`;
 
                         const generatedTags = [
                             ...tags,
@@ -220,7 +220,7 @@ export function UploadForm() {
   const isUploading = uploadStatus === 'uploading' || uploadStatus === 'processing';
 
   return (
-    <Card className="shadow-2xl shadow-primary/10 bg-card/50 border-border/20">
+    <Card className="shadow-lg bg-card">
       <CardHeader>
         <CardTitle className="font-headline text-2xl">Document Details</CardTitle>
         <CardDescription>Fill out the form below to upload your document.</CardDescription>
@@ -413,7 +413,7 @@ export function UploadForm() {
               </div>
             )}
 
-            <Button type="submit" size="lg" className="w-full text-lg font-bold shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40" disabled={isUploading}>
+            <Button type="submit" size="lg" className="w-full text-lg font-bold" disabled={isUploading}>
               {isUploading ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
@@ -427,5 +427,3 @@ export function UploadForm() {
     </Card>
   );
 }
-
-    

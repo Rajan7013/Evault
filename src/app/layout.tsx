@@ -30,7 +30,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" style={{ colorScheme: 'dark' }} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body className={cn('font-body antialiased bg-background', inter.variable, spaceGrotesk.variable)}>
         <FirebaseClientProvider>
           {children}

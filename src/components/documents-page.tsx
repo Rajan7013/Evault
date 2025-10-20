@@ -151,12 +151,12 @@ export function DocumentsPage() {
     return (
         <div className="flex flex-col gap-4">
             <Collapsible>
-                <Card className="p-4 shadow-lg shadow-primary/10 bg-card/50 border-border/20">
-                    <div className="flex flex-col gap-4">
-                        <div className="flex flex-col md:flex-row gap-4">
+                <Card className="p-4 shadow-sm bg-card">
+                    <div className="flex flex-col gap-2">
+                        <div className="flex flex-col md:flex-row gap-2">
                             <Input
                                 placeholder="Search by keyword, tag..."
-                                className="bg-background/80 flex-grow"
+                                className="bg-background flex-grow"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
@@ -180,9 +180,9 @@ export function DocumentsPage() {
                         </div>
                         
                         <CollapsibleContent>
-                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4">
+                             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 pt-2">
                                 <Select value={filters.documentType} onValueChange={(v) => handleFilterChange('documentType', v)}>
-                                    <SelectTrigger className="bg-background/80"><SelectValue placeholder="Type" /></SelectTrigger>
+                                    <SelectTrigger className="bg-background"><SelectValue placeholder="Type" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="Notes">Notes</SelectItem>
                                         <SelectItem value="Exam Paper">Exam Paper</SelectItem>
@@ -200,7 +200,7 @@ export function DocumentsPage() {
                                     </SelectContent>
                                 </Select>
                                 <Select value={filters.course} onValueChange={(v) => handleFilterChange('course', v)}>
-                                    <SelectTrigger className="bg-background/80"><SelectValue placeholder="Course" /></SelectTrigger>
+                                    <SelectTrigger className="bg-background"><SelectValue placeholder="Course" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="B-Tech">B-Tech</SelectItem>
                                         <SelectItem value="M-Tech">M-Tech</SelectItem>
@@ -208,7 +208,7 @@ export function DocumentsPage() {
                                     </SelectContent>
                                 </Select>
                                 <Select value={filters.branch} onValueChange={(v) => handleFilterChange('branch', v)}>
-                                    <SelectTrigger className="bg-background/80"><SelectValue placeholder="Branch" /></SelectTrigger>
+                                    <SelectTrigger className="bg-background"><SelectValue placeholder="Branch" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="Computer Science and Engineering">Computer Science and Engineering</SelectItem>
                                         <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (AI & ML)</SelectItem>
@@ -225,12 +225,12 @@ export function DocumentsPage() {
                                 </Select>
                                  <Input
                                     placeholder="Subject"
-                                    className="bg-background/80"
+                                    className="bg-background"
                                     value={filters.subject}
                                     onChange={(e) => handleFilterChange('subject', e.target.value)}
                                 />
                                 <Select value={filters.year} onValueChange={(v) => handleFilterChange('year', v)}>
-                                    <SelectTrigger className="bg-background/80"><SelectValue placeholder="Year" /></SelectTrigger>
+                                    <SelectTrigger className="bg-background"><SelectValue placeholder="Year" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="1">1</SelectItem>
                                         <SelectItem value="2">2</SelectItem>
@@ -239,14 +239,14 @@ export function DocumentsPage() {
                                     </SelectContent>
                                 </Select>
                                 <Select value={filters.semester} onValueChange={(v) => handleFilterChange('semester', v)}>
-                                    <SelectTrigger className="bg-background/80"><SelectValue placeholder="Semester" /></SelectTrigger>
+                                    <SelectTrigger className="bg-background"><SelectValue placeholder="Semester" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="1">1</SelectItem>
                                         <SelectItem value="2">2</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <Select value={filters.regulation} onValueChange={(v) => handleFilterChange('regulation', v)}>
-                                    <SelectTrigger className="bg-background/80"><SelectValue placeholder="Regulation" /></SelectTrigger>
+                                    <SelectTrigger className="bg-background"><SelectValue placeholder="Regulation" /></SelectTrigger>
                                     <SelectContent>
                                     <SelectItem value="R23">R23</SelectItem>
                                     <SelectItem value="R25">R25</SelectItem>
@@ -254,7 +254,7 @@ export function DocumentsPage() {
                                 </Select>
                                 <Input
                                     placeholder="Subject Code"
-                                    className="bg-background/80"
+                                    className="bg-background"
                                     value={filters.subjectCode}
                                     onChange={(e) => handleFilterChange('subjectCode', e.target.value)}
                                 />
@@ -285,5 +285,3 @@ export function DocumentsPage() {
         </div>
     );
 }
-
-    
