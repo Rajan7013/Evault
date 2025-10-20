@@ -2,20 +2,47 @@
 'use client';
 import { AppLayout } from '@/components/app-layout';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser as useAuthUser } from '@/firebase';
 import { FirestoreDocument } from '@/lib/types';
-import { collection, query, where } from 'firebase/firestore';
-import { useCollection } from 'react-firebase-hooks/firestore';
+import { collection, query, where, doc } from 'firebase/firestore';
+import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
 import { notFound, useParams } from 'next/navigation';
 import { DocumentCard } from '@/components/document-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Mail, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
 
+// Custom hook to get user data from firestore users collection by id
+function useUserProfile(id: string) {
+    const firestore = useFirestore();
+    const userRef = doc(firestore, 'users', id);
+    const [user, loading, error] = useDocument(userRef);
+    const authUser = useAuthUser();
+
+    if (error) {
+        console.error("Error fetching user:", error);
+    }
+    
+    if (user?.exists()) {
+      // Combine Firestore data with Auth data for a complete user object
+      const firestoreData = user.data();
+      return [{ 
+        ...firestoreData, 
+        // a few auth properties might not be on the firestore object
+        displayName: authUser?.displayName || firestoreData.displayName,
+        email: authUser?.email || firestoreData.email,
+        photoURL: authUser?.photoURL,
+        metadata: authUser?.metadata,
+      }, loading] as const;
+    }
+    
+    return [null, loading] as const;
+}
+
 export default function ProfilePage() {
   const { id } = useParams();
   const firestore = useFirestore();
-  const [user, userLoading] = useUser(id as string);
+  const [user, userLoading] = useUserProfile(id as string);
   
   const documentsRef = collection(firestore, 'documents');
   const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id));
@@ -52,7 +79,7 @@ export default function ProfilePage() {
                         <Mail className="h-4 w-4" />
                         <span>{user.email}</span>
                     </div>
-                    {user.metadata.creationTime && 
+                    {user.metadata?.creationTime && 
                         <div className="flex items-center gap-2">
                             <Calendar className="h-4 w-4" />
                             <span>Joined {format(new Date(user.metadata.creationTime), 'MMMM yyyy')}</span>
@@ -91,24 +118,4 @@ export default function ProfilePage() {
       </div>
     </AppLayout>
   );
-}
-
-// Custom hook to get user data from firestore users collection by id
-function useUser(id: string) {
-    const firestore = useFirestore();
-    const userRef = doc(firestore, 'users', id);
-    const [user, loading, error] = useDocument(userRef);
-
-    if (error) {
-        console.error("Error fetching user:", error);
-    }
-    
-    // We need to fetch the auth user data separately for some fields
-    const { user: authUser } = useUser();
-    
-    if (user?.exists()) {
-      return [{ ...user.data(), ...authUser }, loading] as const;
-    }
-    
-    return [null, loading] as const;
 }
