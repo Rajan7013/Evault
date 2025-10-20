@@ -17,9 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
-import { useAuth, useFirestore, useUser } from '@/firebase';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { useAuthContext } from '@/lib/auth-provider';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Check, X } from 'lucide-react';
@@ -51,9 +49,7 @@ type PasswordStrength = {
 
 export function SignupForm() {
   const [isLoading, setIsLoading] = useState(false);
-  const auth = useAuth();
-  const firestore = useFirestore();
-  const { data: user, loading: userLoading } = useUser();
+  const { user, loading: userLoading, signUp } = useAuthContext();
   const router = useRouter();
   const { toast } = useToast();
   const [passwordStrength, setPasswordStrength] = useState<PasswordStrength>({
@@ -106,38 +102,16 @@ export function SignupForm() {
   }, [password]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!auth || !firestore) return;
     setIsLoading(true);
     try {
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        values.email,
-        values.password
-      );
-
-      const user = userCredential.user;
       const fullName = `${values.firstName} ${values.lastName}`;
+      const { error } = await signUp(values.email, values.password, fullName);
+      if (error) throw error;
       
-      const photoURL = `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(fullName)}`;
-
-      await updateProfile(user, {
-        displayName: fullName,
-        photoURL: photoURL
-      });
-
-      await setDoc(doc(firestore, 'users', user.uid), {
-        uid: user.uid,
-        displayName: fullName,
-        email: user.email,
-        createdAt: new Date(),
-        photoURL: photoURL,
-      });
-
       toast({
         title: 'Account Created',
         description: "You're now logged in.",
       });
-      // No longer redirecting here, the useEffect will handle it.
     } catch (error: any) {
       toast({
         variant: 'destructive',

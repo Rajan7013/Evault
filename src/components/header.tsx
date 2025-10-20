@@ -15,6 +15,7 @@ import {
   Moon,
   Sun,
   WifiOff,
+  Heart,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -26,7 +27,7 @@ import {
 import { UserNav } from '@/components/user-nav';
 import { cn } from '@/lib/utils';
 import { usePathname, useRouter } from 'next/navigation';
-import { Input } from './ui/input';
+
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -91,77 +92,79 @@ export function Header() {
     { href: '/', label: 'Home', icon: Home },
     { href: '/documents', label: 'Documents', icon: FileText },
     { href: '/search', label: 'Search', icon: Search },
-    { href: '/downloads', label: 'Downloads', icon: Download },
+    { href: '/favorites', label: 'Favorites', icon: Heart },
   ];
 
   return (
     <header className={cn(
-      "sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-gradient-to-r from-[hsl(var(--header-gradient-start))] to-[hsl(var(--header-gradient-end))] bg-opacity-80 px-4 text-header-foreground transition-all duration-300 backdrop-blur-sm lg:h-[70px] lg:px-6",
-      scrolled ? "shadow-md border-border" : "border-transparent"
+      "sticky top-0 z-30 flex h-12 items-center gap-2 border-b bg-gradient-to-r from-purple-600 via-blue-600 to-cyan-500 px-3 text-white transition-all duration-500 backdrop-blur-md",
+      scrolled ? "shadow-2xl shadow-purple-500/20 border-purple-300/30 bg-gradient-to-r from-purple-700 via-blue-700 to-cyan-600" : "border-transparent shadow-lg shadow-blue-500/10"
     )}>
       <div className="flex items-center gap-3">
-        <Link href="/" className="flex items-center gap-3 font-headline text-2xl font-bold text-primary transition-transform hover:scale-105">
-          <BookCopy className="h-7 w-7" />
-          <span className="hidden md:inline">AcadeShare</span>
+        <Link href="/" className="flex items-center gap-2 font-headline text-lg font-bold text-white transition-all duration-300 hover:scale-110 hover:text-yellow-300 active:scale-95">
+          <BookCopy className="h-5 w-5 drop-shadow-lg animate-pulse" />
+          <span className="hidden md:inline bg-gradient-to-r from-yellow-300 to-orange-300 bg-clip-text text-transparent font-extrabold">AcadeShare</span>
         </Link>
       </div>
 
       {/* Desktop Navigation */}
-      <nav className="ml-6 hidden md:flex items-center gap-1 rounded-full bg-background/50 p-1">
+      <nav className="ml-6 hidden md:flex items-center gap-2 rounded-full bg-white/20 backdrop-blur-md p-1 shadow-lg">
         {navLinks.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
             className={cn(
-              "flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors duration-200",
+              "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-300 transform hover:scale-105 active:scale-95",
               pathname === href 
-                ? 'bg-primary text-primary-foreground shadow-sm' 
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                ? 'bg-gradient-to-r from-yellow-400 to-orange-400 text-black shadow-lg shadow-yellow-400/50 animate-pulse' 
+                : 'text-white/90 hover:text-white hover:bg-white/20 hover:shadow-md hover:shadow-white/20'
             )}
           >
-            <Icon className="h-5 w-5" />
+            <Icon className={cn("h-4 w-4 transition-transform duration-300", pathname === href ? "animate-bounce" : "")} />
             {label}
           </Link>
         ))}
       </nav>
 
       {/* Actions & User Section */}
-      <div className="flex w-full flex-1 items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
+      <div className="flex w-full flex-1 items-center gap-6 md:ml-auto md:gap-4 lg:gap-6">
         <div className="ml-auto flex-1 sm:flex-initial relative">
-           <Input
-            type="search"
-            placeholder="Quick search..."
-            className="w-full appearance-none bg-background/80 pl-10 shadow-none md:w-56 lg:w-64 rounded-full transition-all duration-300 focus:w-72 lg:focus:w-80 focus:ring-2 focus:ring-primary"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={handleSearch}
-            icon={<Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />}
-          />
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/70 z-10" />
+            <input
+              type="search"
+              placeholder="Search..."
+              className="w-full appearance-none bg-white/20 backdrop-blur-md border-white/30 pl-8 md:w-40 lg:w-48 rounded-full transition-all duration-500 focus:w-56 lg:focus:w-64 focus:ring-2 focus:ring-yellow-400 focus:bg-white/30 h-8 text-sm text-white placeholder:text-white/70 shadow-lg hover:shadow-xl hover:bg-white/25 border outline-none"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={handleSearch}
+            />
+          </div>
         </div>
-        <Button asChild className="hidden md:flex bg-accent hover:bg-accent/80 text-accent-foreground shadow-sm hover:shadow-md hover:shadow-accent/30 transition-all">
+        <Button asChild size="sm" className="hidden md:flex bg-gradient-to-r from-green-400 to-emerald-500 hover:from-green-500 hover:to-emerald-600 text-white shadow-lg hover:shadow-xl hover:shadow-green-400/50 transition-all duration-300 transform hover:scale-105 active:scale-95 h-8 px-3 text-xs font-semibold">
           <Link href="/upload">
-            <Upload className="h-5 w-5" />
+            <Upload className="h-4 w-4 animate-bounce" />
             Upload
           </Link>
         </Button>
         
-        <div className='flex items-center gap-2'>
+        <div className='flex items-center gap-3'>
             {!isOnline && (
-                 <div className='flex items-center gap-2 text-muted-foreground' title='You are offline'>
-                    <WifiOff className="h-5 w-5" />
+                 <div className='flex items-center gap-2 text-red-300 animate-pulse' title='You are offline'>
+                    <WifiOff className="h-4 w-4 animate-bounce" />
                  </div>
             )}
-            <Button variant="ghost" size="icon" onClick={toggleTheme} className="rounded-full text-header-foreground hover:text-primary hover:bg-primary/10">
-                {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            <Button variant="ghost" size="sm" onClick={toggleTheme} className="rounded-full text-white hover:text-yellow-300 hover:bg-white/20 h-8 w-8 transition-all duration-300 transform hover:scale-110 active:scale-95 hover:shadow-lg hover:shadow-yellow-300/30">
+                {isDark ? <Sun className="h-4 w-4 animate-spin" /> : <Moon className="h-4 w-4 animate-pulse" />}
             </Button>
-            <Button asChild variant="ghost" size="icon" className="rounded-full text-header-foreground hover:text-primary hover:bg-primary/10">
+            <Button asChild variant="ghost" size="sm" className="rounded-full text-white hover:text-blue-300 hover:bg-white/20 h-8 w-8 transition-all duration-300 transform hover:scale-110 active:scale-95 hover:shadow-lg hover:shadow-blue-300/30">
               <Link href="/notifications">
-                <Bell className="h-5 w-5" />
+                <Bell className="h-4 w-4 hover:animate-swing" />
               </Link>
             </Button>
-             <Button asChild variant="ghost" size="icon" className="rounded-full text-header-foreground hover:text-primary hover:bg-primary/10">
+             <Button asChild variant="ghost" size="sm" className="rounded-full text-white hover:text-purple-300 hover:bg-white/20 h-8 w-8 transition-all duration-300 transform hover:scale-110 active:scale-95 hover:shadow-lg hover:shadow-purple-300/30">
               <Link href="/settings">
-                <Settings className="h-5 w-5" />
+                <Settings className="h-4 w-4 hover:animate-spin" />
               </Link>
             </Button>
             <UserNav />
@@ -173,18 +176,18 @@ export function Header() {
         <SheetTrigger asChild>
           <Button
             variant="ghost"
-            size="icon"
-            className="shrink-0 md:hidden text-header-foreground"
+            size="sm"
+            className="shrink-0 md:hidden text-white hover:text-yellow-300 hover:bg-white/20 h-8 w-8 transition-all duration-300 transform hover:scale-110 active:scale-95"
           >
-            <PanelLeft className="h-5 w-5" />
+            <PanelLeft className="h-4 w-4 hover:animate-pulse" />
             <span className="sr-only">Toggle navigation menu</span>
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="flex flex-col p-0 bg-gradient-to-b from-[hsl(var(--header-gradient-start))] to-[hsl(var(--header-gradient-end))] border-r-border backdrop-blur-sm">
-           <div className="flex h-16 items-center border-b px-4 lg:h-[70px] lg:px-6">
-              <Link href="/" className="flex items-center gap-3 font-headline text-2xl font-bold text-primary">
-                <BookCopy className="h-7 w-7" />
-                <span>AcadeShare</span>
+        <SheetContent side="left" className="flex flex-col p-0 bg-gradient-to-b from-purple-600 via-blue-600 to-cyan-500 border-r-purple-300/30 backdrop-blur-md shadow-2xl">
+           <div className="flex h-12 items-center border-b border-white/20 px-4">
+              <Link href="/" className="flex items-center gap-2 font-headline text-lg font-bold text-white">
+                <BookCopy className="h-5 w-5 animate-pulse" />
+                <span className="bg-gradient-to-r from-yellow-300 to-orange-300 bg-clip-text text-transparent">AcadeShare</span>
               </Link>
             </div>
             <nav className="grid gap-2 text-lg font-medium p-4">
@@ -193,11 +196,11 @@ export function Header() {
                   key={href}
                   href={href}
                   className={cn(
-                    "flex items-center gap-4 rounded-xl px-3 py-2 transition-all hover:bg-primary/10 active:scale-95",
-                    pathname === href ? 'text-primary bg-primary/10' : 'text-muted-foreground'
+                    "flex items-center gap-4 rounded-xl px-3 py-2 transition-all duration-300 transform hover:scale-105 active:scale-95 hover:shadow-lg",
+                    pathname === href ? 'text-yellow-300 bg-white/20 shadow-lg shadow-yellow-300/30' : 'text-white/90 hover:text-white hover:bg-white/10'
                   )}
                 >
-                  <Icon className="h-5 w-5" />
+                  <Icon className={cn("h-5 w-5", pathname === href ? "animate-bounce" : "")} />
                   {label}
                 </Link>
               ))}

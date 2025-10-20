@@ -1,10 +1,11 @@
 
 import type { Metadata } from 'next';
 import './globals.css';
+import '@/lib/error-suppression';
 import { Toaster } from '@/components/ui/toaster';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import { cn } from '@/lib/utils';
-import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { AuthProvider } from '@/lib/auth-provider';
 
 const inter = Inter({ 
   subsets: ['latin'], 
@@ -32,9 +33,9 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={cn('font-body antialiased bg-background', inter.variable, spaceGrotesk.variable)}>
-        <FirebaseClientProvider>
+        <AuthProvider>
           {children}
-        </FirebaseClientProvider>
+        </AuthProvider>
         <Toaster />
       </body>
     </html>

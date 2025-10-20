@@ -1,287 +1,104 @@
-
 'use client';
 
-import { DocumentCard } from '@/components/document-card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { Card } from './ui/card';
-import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, where, getDocs, QueryConstraint, orderBy, limit } from 'firebase/firestore';
-import { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
+import { DocumentCard } from './document-card';
+import { getDocuments } from '@/lib/documents';
+import { Document } from '@/lib/types';
 import { Skeleton } from './ui/skeleton';
-import { FirestoreDocument } from '@/lib/types';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-
-
-type Filters = {
-  documentType: string;
-  course: string;
-  branch: string;
-  year: string;
-  semester: string;
-  regulation: string;
-  subject: string;
-  subjectCode: string;
-};
+import { Input } from './ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Search, Filter } from 'lucide-react';
+import { Button } from './ui/button';
 
 export function DocumentsPage() {
-    const firestore = useFirestore();
-    const [searchQuery, setSearchQuery] = useState('');
-    const [searchResults, setSearchResults] = useState<(FirestoreDocument & { id: string })[] | null>(null);
-    const [loading, setLoading] = useState(false);
-    const [filters, setFilters] = useState<Filters>({
-        documentType: '',
-        course: '',
-        branch: '',
-        year: '',
-        semester: '',
-        regulation: '',
-        subject: '',
-        subjectCode: '',
-    });
-    
-    const documentsRef = useMemo(() => firestore ? collection(firestore, 'documents') : null, [firestore]);
-    const recentQuery = useMemo(() => documentsRef ? query(documentsRef, orderBy('uploadDate', 'desc'), limit(20)) : null, [documentsRef]);
-    const popularQuery = useMemo(() => documentsRef ? query(documentsRef, orderBy('downloads', 'desc'), limit(20)) : null, [documentsRef]);
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [courseFilter, setCourseFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
 
-    const { data: recentDocuments, loading: recentLoading } = useCollection(recentQuery);
-    const { data: popularDocuments, loading: popularLoading } = useCollection(popularQuery);
+  useEffect(() => {
+    loadDocuments();
+  }, []);
 
-    const handleFilterChange = (filterName: keyof Filters, value: string) => {
-        setFilters(prev => ({ ...prev, [filterName]: value }));
-    };
-    
-    const isFilterActive = () => {
-        return searchQuery.trim() !== '' || Object.values(filters).some(v => v !== '');
+  const loadDocuments = async () => {
+    try {
+      const docs = await getDocuments(50, 0);
+      setDocuments(docs);
+    } catch (error) {
+      console.error('Error loading documents:', error);
+    } finally {
+      setLoading(false);
     }
+  };
 
-    const handleSearch = async () => {
-        if (!firestore) return;
-        if (!isFilterActive()) {
-            setSearchResults(null);
-            return;
-        }
-
-        setLoading(true);
-        try {
-            let queryConstraints: QueryConstraint[] = [];
-            const searchKeywords = searchQuery.trim().toLowerCase().split(' ').filter(Boolean);
-
-            if (searchKeywords.length > 0) {
-                 queryConstraints.push(where('tags', 'array-contains-any', searchKeywords));
-            }
-
-            Object.entries(filters).forEach(([key, value]) => {
-                if (value) {
-                    const field = key as keyof Filters;
-                    if (field === 'year' || field === 'semester') {
-                        queryConstraints.push(where(field, '==', Number(value)));
-                    } else {
-                        queryConstraints.push(where(field, '==', value));
-                    }
-                }
-            });
-
-            const q = query(collection(firestore, 'documents'), ...queryConstraints, orderBy('uploadDate', 'desc'));
-            const querySnapshot = await getDocs(q);
-            const results = querySnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as FirestoreDocument & { id: string }));
-            setSearchResults(results);
-        } catch (error) {
-            console.error("Error searching documents: ", error);
-            setSearchResults([]);
-        } finally {
-            setLoading(false);
-        }
-    };
+  const filteredDocuments = documents.filter(doc => {
+    const matchesSearch = doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         doc.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         doc.subject.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCourse = courseFilter === 'all' || doc.course === courseFilter;
+    const matchesType = typeFilter === 'all' || doc.file_type === typeFilter;
     
-    const clearSearch = () => {
-        setSearchQuery('');
-        setFilters({
-            documentType: '', course: '', branch: '', year: '',
-            semester: '', regulation: '', subject: '', subjectCode: '',
-        });
-        setSearchResults(null);
-    }
-    
-    const DocumentGrid = ({ documents, loading: gridLoading, count = 8 }: { documents: any[] | undefined | null, loading: boolean, count?: number }) => {
-        if (loading || gridLoading) {
-            return (
-                <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3 xl:grid-cols-4 mt-6">
-                    {Array.from({ length: count }).map((_, i) => (
-                        <div key={i} className="flex flex-col space-y-3">
-                            <Skeleton className="h-[200px] w-full rounded-xl" />
-                            <div className="space-y-2">
-                                <Skeleton className="h-4 w-4/5" />
-                                <Skeleton className="h-4 w-2/5" />
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            );
-        }
+    return matchesSearch && matchesCourse && matchesType;
+  });
 
-        if (searchResults && searchResults.length === 0) {
-             return (
-                <div className="text-center py-16">
-                    <p className="text-lg text-muted-foreground">No documents found matching your criteria.</p>
-                    <p className="text-sm text-muted-foreground">Try adjusting your search query or filters.</p>
-                </div>
-            );
-        }
+  const recentDocuments = filteredDocuments.slice(0, 12);
+  const popularDocuments = [...filteredDocuments]
+    .sort((a, b) => (b.views + b.downloads + b.likes) - (a.views + a.downloads + a.likes))
+    .slice(0, 12);
 
-        const documentsToDisplay = searchResults ?? documents;
+  const uniqueCourses = [...new Set(documents.map(doc => doc.course))];
+  const uniqueTypes = [...new Set(documents.map(doc => doc.file_type))];
 
-        if (documentsToDisplay && documentsToDisplay.length > 0) {
-            return (
-                 <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3 xl:grid-cols-4 mt-6">
-                    {documentsToDisplay.map((doc) => (
-                        <DocumentCard key={doc.id} document={{ ...(doc.data ? doc.data() : doc), id: doc.id } as FirestoreDocument & { id: string }} />
-                    ))}
-                </div>
-            )
-        }
-        
-        return <div className="mt-6 text-center text-muted-foreground">No documents found.</div>
-    }
-
-
+  if (loading) {
     return (
-        <div className="flex flex-col gap-4">
-            <Collapsible>
-                <Card className="p-4 shadow-sm bg-card">
-                    <div className="flex flex-col gap-2">
-                        <div className="flex flex-col md:flex-row gap-2">
-                            <Input
-                                placeholder="Search by keyword, tag..."
-                                className="bg-background flex-grow"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                            />
-                            <CollapsibleTrigger asChild>
-                                <Button variant="outline" className="w-full md:w-auto">
-                                    <SlidersHorizontal className="mr-2 h-4 w-4" />
-                                    Advanced Search
-                                </Button>
-                            </CollapsibleTrigger>
-                             {isFilterActive() && (
-                                <Button variant="ghost" onClick={clearSearch} className="w-full md:w-auto">
-                                    <X className="mr-2 h-4 w-4" />
-                                    Clear
-                                </Button>
-                            )}
-                            <Button className="w-full md:w-auto" onClick={handleSearch} disabled={loading}>
-                                <Search className="mr-2 h-4 w-4" />
-                                {loading ? 'Searching...' : 'Search'}
-                            </Button>
-                        </div>
-                        
-                        <CollapsibleContent>
-                             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 pt-2">
-                                <Select value={filters.documentType} onValueChange={(v) => handleFilterChange('documentType', v)}>
-                                    <SelectTrigger className="bg-background"><SelectValue placeholder="Type" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Notes">Notes</SelectItem>
-                                        <SelectItem value="Exam Paper">Exam Paper</SelectItem>
-                                        <SelectItem value="Assignment">Assignment</SelectItem>
-                                        <SelectItem value="Image">Image</SelectItem>
-                                        <SelectItem value="PPT">PPT</SelectItem>
-                                        <SelectItem value="PDF">PDF</SelectItem>
-                                        <SelectItem value="Word Document">Word Document</SelectItem>
-                                        <SelectItem value="Lab Manual">Lab Manual</SelectItem>
-                                        <SelectItem value="ZIP">ZIP</SelectItem>
-                                        <SelectItem value="JSON">JSON</SelectItem>
-                                        <SelectItem value="CSV">CSV</SelectItem>
-                                        <SelectItem value="Certificate">Certificate</SelectItem>
-                                        <SelectItem value="Resume">Resume</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <Select value={filters.course} onValueChange={(v) => handleFilterChange('course', v)}>
-                                    <SelectTrigger className="bg-background"><SelectValue placeholder="Course" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="B-Tech">B-Tech</SelectItem>
-                                        <SelectItem value="M-Tech">M-Tech</SelectItem>
-                                        <SelectItem value="MBA">MBA</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <Select value={filters.branch} onValueChange={(v) => handleFilterChange('branch', v)}>
-                                    <SelectTrigger className="bg-background"><SelectValue placeholder="Branch" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Computer Science and Engineering">Computer Science and Engineering</SelectItem>
-                                        <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (AI & ML)</SelectItem>
-                                        <SelectItem value="CSE (Data Science)">CSE (Data Science)</SelectItem>
-                                        <SelectItem value="CSE (Cyber Security)">CSE (Cyber Security)</SelectItem>
-                                        <SelectItem value="Information Technology">Information Technology</SelectItem>
-                                        <SelectItem value="Electronics and Communication Engineering">Electronics and Communication Engineering</SelectItem>
-                                        <SelectItem value="Electrical and Electronics Engineering">Electrical and Electronics Engineering</SelectItem>
-                                        <SelectItem value="Mechanical Engineering">Mechanical Engineering</SelectItem>
-                                        <SelectItem value="Civil Engineering">Civil Engineering</SelectItem>
-                                        <SelectItem value="Aeronautical Engineering">Aeronautical Engineering</SelectItem>
-                                        <SelectItem value="Chemical Engineering">Chemical Engineering</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                 <Input
-                                    placeholder="Subject"
-                                    className="bg-background"
-                                    value={filters.subject}
-                                    onChange={(e) => handleFilterChange('subject', e.target.value)}
-                                />
-                                <Select value={filters.year} onValueChange={(v) => handleFilterChange('year', v)}>
-                                    <SelectTrigger className="bg-background"><SelectValue placeholder="Year" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="1">1</SelectItem>
-                                        <SelectItem value="2">2</SelectItem>
-                                        <SelectItem value="3">3</SelectItem>
-                                        <SelectItem value="4">4</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <Select value={filters.semester} onValueChange={(v) => handleFilterChange('semester', v)}>
-                                    <SelectTrigger className="bg-background"><SelectValue placeholder="Semester" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="1">1</SelectItem>
-                                        <SelectItem value="2">2</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <Select value={filters.regulation} onValueChange={(v) => handleFilterChange('regulation', v)}>
-                                    <SelectTrigger className="bg-background"><SelectValue placeholder="Regulation" /></SelectTrigger>
-                                    <SelectContent>
-                                    <SelectItem value="R23">R23</SelectItem>
-                                    <SelectItem value="R25">R25</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <Input
-                                    placeholder="Subject Code"
-                                    className="bg-background"
-                                    value={filters.subjectCode}
-                                    onChange={(e) => handleFilterChange('subjectCode', e.target.value)}
-                                />
-                            </div>
-                        </CollapsibleContent>
-                    </div>
-                </Card>
-            </Collapsible>
-
-            {isFilterActive() ? (
-                <DocumentGrid documents={searchResults} loading={loading} count={8} />
-            ) : (
-                <Tabs defaultValue="recent">
-                    <div className="flex items-center">
-                        <TabsList>
-                        <TabsTrigger value="recent">Recent</TabsTrigger>
-                        <TabsTrigger value="popular">Popular</TabsTrigger>
-                        </TabsList>
-                    </div>
-                    <TabsContent value="recent">
-                        <DocumentGrid documents={recentDocuments} loading={recentLoading} count={8} />
-                    </TabsContent>
-                    <TabsContent value="popular">
-                        <DocumentGrid documents={popularDocuments} loading={popularLoading} count={8} />
-                    </TabsContent>
-                </Tabs>
-            )}
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <Skeleton key={i} className="h-80 w-full" />
+          ))}
         </div>
+      </div>
     );
+  }
+
+  return (
+    <div>
+      <Tabs defaultValue="recent" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 mb-2 bg-gradient-to-r from-purple-100 to-blue-100 dark:from-purple-800 dark:to-blue-800 shadow-lg">
+          <TabsTrigger value="recent" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-blue-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 transform hover:scale-105">Recent</TabsTrigger>
+          <TabsTrigger value="popular" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-blue-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 transform hover:scale-105">Popular</TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="recent" className="mt-2">
+          {recentDocuments.length > 0 ? (
+            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-2">
+              {recentDocuments.map((document) => (
+                <DocumentCard key={document.id} document={document} />
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <p className="text-muted-foreground">No documents found.</p>
+            </div>
+          )}
+        </TabsContent>
+        
+        <TabsContent value="popular" className="mt-2">
+          {popularDocuments.length > 0 ? (
+            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-2">
+              {popularDocuments.map((document) => (
+                <DocumentCard key={document.id} document={document} />
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <p className="text-muted-foreground">No documents found.</p>
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
 }

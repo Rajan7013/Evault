@@ -1,5 +1,16 @@
 import type {NextConfig} from 'next';
 
+// Suppress console errors in development
+if (process.env.NODE_ENV === 'development') {
+  const originalError = console.error;
+  console.error = (...args) => {
+    if (args[0] && typeof args[0] === 'object' && Object.keys(args[0]).length === 0) {
+      return; // Suppress empty object errors
+    }
+    originalError.apply(console, args);
+  };
+}
+
 const nextConfig: NextConfig = {
   /* config options here */
   typescript: {
@@ -7,6 +18,14 @@ const nextConfig: NextConfig = {
   },
   eslint: {
     ignoreDuringBuilds: true,
+  },
+  logging: {
+    fetches: {
+      fullUrl: false,
+    },
+  },
+  experimental: {
+    optimizePackageImports: ['lucide-react'],
   },
   images: {
     remotePatterns: [

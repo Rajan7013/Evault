@@ -16,21 +16,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useAuth, useUser } from '@/firebase';
+import { useAuthContext } from '@/lib/auth-provider';
 import { LifeBuoy, LogOut, Settings, User as UserIcon, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 export function UserNav() {
-  const { data: user, loading } = useUser();
-  const auth = useAuth();
+  const { user, loading, signOut } = useAuthContext();
   const router = useRouter();
 
   const handleLogout = async () => {
-    if (auth) {
-      await auth.signOut();
-      router.push('/login');
-    }
+    await signOut();
+    router.push('/login');
   };
 
   if (loading) {
@@ -49,15 +46,15 @@ export function UserNav() {
     );
   }
 
-  const userInitial = user.displayName ? user.displayName.charAt(0).toUpperCase() : '';
-  const photoURL = user.photoURL || '';
+  const userInitial = user.user_metadata?.display_name ? user.user_metadata.display_name.charAt(0).toUpperCase() : user.email?.charAt(0).toUpperCase() || '';
+  const photoURL = `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(user.user_metadata?.display_name || user.email || '')}`;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-9 w-9 rounded-full">
           <Avatar className="h-9 w-9 border-2 border-transparent hover:border-accent transition-colors">
-            <AvatarImage src={photoURL} alt={user.displayName || 'User'} />
+            <AvatarImage src={photoURL} alt={user.user_metadata?.display_name || user.email || 'User'} />
             <AvatarFallback>{userInitial}</AvatarFallback>
           </Avatar>
         </Button>
@@ -65,7 +62,7 @@ export function UserNav() {
       <DropdownMenuContent className="w-56" align="end" forceMount>
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{user.displayName}</p>
+            <p className="text-sm font-medium leading-none">{user.user_metadata?.display_name || user.email}</p>
             <p className="text-xs leading-none text-muted-foreground">
               {user.email}
             </p>

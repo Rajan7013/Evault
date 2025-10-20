@@ -1,154 +1,262 @@
 'use client';
-import { useState } from 'react';
-import { useAuth, useFirestore, useStorage, useUser } from '@/firebase';
-import { doc, updateDoc } from 'firebase/firestore';
-import { updateProfile } from 'firebase/auth';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+import { useState, useEffect } from 'react';
+import { useAuthContext } from '@/lib/auth-provider';
+import { getDocuments } from '@/lib/documents';
+import { supabase } from '@/lib/supabase';
+import { Document } from '@/lib/types';
+import { DocumentCard } from './document-card';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { Badge } from './ui/badge';
+import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, User as UserIcon, Mail, Edit } from 'lucide-react';
-import { Label } from './ui/label';
+import { 
+  User, 
+  Mail, 
+  Calendar, 
+  FileText, 
+  Eye, 
+  Download, 
+  ThumbsUp,
+  Edit2,
+  Save,
+  X
+} from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
 
 export function UserProfile() {
-  const auth = useAuth();
-  const user = useUser();
-  const firestore = useFirestore();
-  const storage = useStorage();
+  const { user } = useAuthContext();
+  const [userDocuments, setUserDocuments] = useState<Document[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [displayName, setDisplayName] = useState('');
+  const [updating, setUpdating] = useState(false);
   const { toast } = useToast();
 
-  const [displayName, setDisplayName] = useState(user?.displayName || '');
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [isUpdating, setIsUpdating] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(user?.photoURL || null);
+  useEffect(() => {
+    if (user) {
+      setDisplayName(user.user_metadata?.display_name || '');
+      loadUserDocuments();
+    }
+  }, [user]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setAvatarFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreviewUrl(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+  const loadUserDocuments = async () => {
+    if (!user) return;
+    
+    try {
+      const { data, error } = await supabase
+        .from('documents')
+        .select('*')
+        .eq('uploader_id', user.id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setUserDocuments(data as Document[]);
+    } catch (error) {
+      console.error('Error loading user documents:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to load your documents.',
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleUpdateProfile = async () => {
-    if (!user || !auth?.currentUser || !firestore || !storage) return;
+  const updateProfile = async () => {
+    if (!user || !displayName.trim()) return;
 
-    setIsUpdating(true);
-    let newAvatarUrl = user.photoURL;
-
+    setUpdating(true);
     try {
-      // 1. Upload new avatar if selected
-      if (avatarFile) {
-        setIsUploading(true);
-        const storageRef = ref(storage, `avatars/${user.uid}/${avatarFile.name}`);
-        const snapshot = await uploadBytes(storageRef, avatarFile);
-        newAvatarUrl = await getDownloadURL(snapshot.ref);
-        setIsUploading(false);
-      }
-
-      // 2. Update Firebase Auth profile
-      await updateProfile(auth.currentUser, {
-        displayName: displayName,
-        photoURL: newAvatarUrl,
+      const { error } = await supabase.auth.updateUser({
+        data: { display_name: displayName.trim() }
       });
 
-      // 3. Update Firestore user document
-      const userDocRef = doc(firestore, 'users', user.uid);
-      await updateDoc(userDocRef, {
-        displayName: displayName,
-        photoURL: newAvatarUrl,
-      });
+      if (error) throw error;
 
+      // Update documents with new name
+      await supabase
+        .from('documents')
+        .update({ uploader_name: displayName.trim() })
+        .eq('uploader_id', user.id);
+
+      setEditing(false);
       toast({
         title: 'Profile Updated',
-        description: 'Your profile information has been successfully updated.',
+        description: 'Your profile has been updated successfully.',
       });
+      
+      // Reload documents to reflect changes
+      loadUserDocuments();
     } catch (error: any) {
-      console.error('Profile update error:', error);
       toast({
         variant: 'destructive',
         title: 'Update Failed',
-        description: error.message || 'An error occurred while updating your profile.',
+        description: error.message,
       });
     } finally {
-      setIsUpdating(false);
-      setAvatarFile(null);
+      setUpdating(false);
     }
+  };
+
+  const stats = {
+    totalDocuments: userDocuments.length,
+    totalViews: userDocuments.reduce((sum, doc) => sum + doc.views, 0),
+    totalDownloads: userDocuments.reduce((sum, doc) => sum + doc.downloads, 0),
+    totalLikes: userDocuments.reduce((sum, doc) => sum + doc.likes + doc.loves + doc.happy, 0),
   };
 
   if (!user) {
     return (
-      <div className="flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin" />
+      <div className="text-center py-12">
+        <p className="text-muted-foreground">Please log in to view your profile.</p>
       </div>
     );
   }
 
-  const userInitial = displayName?.charAt(0).toUpperCase() || '?';
-  const loading = isUpdating || isUploading;
-
   return (
-    <div className="max-w-2xl mx-auto space-y-8">
-       <div className="flex items-center gap-4">
-        <UserIcon className="h-10 w-10 text-primary" />
-        <div>
-          <h1 className="font-headline text-3xl font-bold md:text-4xl text-foreground">
-            My Profile
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            View and edit your personal information.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      {/* Profile Header */}
       <Card>
         <CardHeader>
-          <CardTitle>Profile Details</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex flex-col items-center gap-4">
-            <div className="relative">
-              <Avatar className="w-32 h-32 text-4xl border-4 border-primary">
-                <AvatarImage src={previewUrl || user.photoURL || ''} alt={displayName} />
-                <AvatarFallback>{userInitial}</AvatarFallback>
-              </Avatar>
-              <Label htmlFor='avatar-upload' className="absolute bottom-0 right-0 bg-secondary text-secondary-foreground rounded-full p-2 cursor-pointer hover:bg-secondary/80 transition-colors">
-                  <Edit className="w-4 h-4" />
-                  <Input id="avatar-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} disabled={loading} />
-              </Label>
-            </div>
-          </div>
-          
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="displayName">Display Name</Label>
-              <Input
-                id="displayName"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Your display name"
-                disabled={loading}
+          <div className="flex flex-col md:flex-row md:items-start gap-6">
+            <Avatar className="h-24 w-24">
+              <AvatarImage 
+                src={`https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(user.user_metadata?.display_name || user.email || '')}`} 
               />
-            </div>
-            <div className="space-y-2">
-              <Label>Email Address</Label>
-              <div className="flex items-center gap-2 p-2 rounded-md bg-muted/50">
-                  <Mail className="w-4 h-4 text-muted-foreground" />
-                  <p className="text-muted-foreground">{user.email}</p>
+              <AvatarFallback className="text-2xl">
+                {(user.user_metadata?.display_name || user.email || 'U').charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+
+            <div className="flex-1 space-y-4">
+              <div className="space-y-2">
+                {editing ? (
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      placeholder="Enter display name"
+                      className="max-w-sm"
+                    />
+                    <Button 
+                      size="sm" 
+                      onClick={updateProfile}
+                      disabled={updating || !displayName.trim()}
+                    >
+                      {updating ? <Save className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      onClick={() => {
+                        setEditing(false);
+                        setDisplayName(user.user_metadata?.display_name || '');
+                      }}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-2xl font-bold">
+                      {user.user_metadata?.display_name || user.email}
+                    </h1>
+                    <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+                      <Edit2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-4 text-muted-foreground">
+                  <div className="flex items-center gap-1">
+                    <Mail className="h-4 w-4" />
+                    <span className="text-sm">{user.email}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Calendar className="h-4 w-4" />
+                    <span className="text-sm">
+                      Joined {formatDistanceToNow(new Date(user.created_at), { addSuffix: true })}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Stats */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1 text-2xl font-bold">
+                    <FileText className="h-5 w-5" />
+                    {stats.totalDocuments}
+                  </div>
+                  <p className="text-sm text-muted-foreground">Documents</p>
+                </div>
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1 text-2xl font-bold">
+                    <Eye className="h-5 w-5" />
+                    {stats.totalViews}
+                  </div>
+                  <p className="text-sm text-muted-foreground">Views</p>
+                </div>
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1 text-2xl font-bold">
+                    <Download className="h-5 w-5" />
+                    {stats.totalDownloads}
+                  </div>
+                  <p className="text-sm text-muted-foreground">Downloads</p>
+                </div>
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1 text-2xl font-bold">
+                    <ThumbsUp className="h-5 w-5" />
+                    {stats.totalLikes}
+                  </div>
+                  <p className="text-sm text-muted-foreground">Reactions</p>
+                </div>
               </div>
             </div>
           </div>
+        </CardHeader>
+      </Card>
 
-          <Button onClick={handleUpdateProfile} className="w-full" disabled={loading}>
-            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isUploading ? 'Uploading Image...' : isUpdating ? 'Updating...' : 'Update Profile'}
-          </Button>
+      {/* User Documents */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileText className="h-5 w-5" />
+            My Documents ({userDocuments.length})
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="h-80 w-full" />
+              ))}
+            </div>
+          ) : userDocuments.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {userDocuments.map((document) => (
+                <DocumentCard key={document.id} document={document} />
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12 space-y-4">
+              <FileText className="h-16 w-16 mx-auto text-muted-foreground" />
+              <div>
+                <h3 className="text-lg font-medium">No documents yet</h3>
+                <p className="text-muted-foreground">
+                  Start sharing your knowledge by uploading your first document
+                </p>
+              </div>
+              <Button asChild>
+                <a href="/upload">Upload Document</a>
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -1,295 +1,437 @@
-
 'use client';
 
-import type { Document, Comment as CommentType } from '@/lib/types';
-import Image from 'next/image';
-import Link from 'next/link';
+import { useState, useEffect } from 'react';
+import { Document, Comment } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { ThumbsUp, MessageSquare, Download, ArrowLeft, ZoomIn, ZoomOut, SearchX } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { format } from 'date-fns';
-import { Textarea } from './ui/textarea';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
-import { ScrollArea } from './ui/scroll-area';
-import React, { useState, useRef, MouseEvent } from 'react';
-import { useFirestore, useUser } from '@/firebase';
-import { collection, addDoc, serverTimestamp, doc, updateDoc, increment } from 'firebase/firestore';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
+import { useAuthContext } from '@/lib/auth-provider';
+import { createComment, getUserReaction, handleUserReaction, trackDocumentView, trackDocumentDownload } from '@/lib/documents';
 import { useToast } from '@/hooks/use-toast';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
+import { 
+  ThumbsUp, 
+  Heart, 
+  Smile, 
+  Share2, 
+  Download, 
+  Eye, 
+  MessageCircle,
+  ExternalLink,
+  Loader2,
+  X,
+  FileText,
+  Image as ImageIcon,
+  File,
+  Archive
+} from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
 
 interface DocumentViewProps {
-  document: Document & { comments: (CommentType & {id: string})[] };
+  document: Document & { comments?: Comment[] };
+  onClose?: () => void;
 }
 
-export function DocumentView({ document }: DocumentViewProps) {
-  const [scale, setScale] = useState(1);
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
-  const imageRef = useRef<HTMLDivElement>(null);
-  const [commentText, setCommentText] = useState('');
-  const { data: user } = useUser();
-  const firestore = useFirestore();
-  const { toast } = useToast();
-
-  const handlePostComment = () => {
-    if (!user || !commentText.trim() || !firestore) return;
-
-    const commentsRef = collection(firestore, 'documents', document.id, 'comments');
-    const newComment = {
-        text: commentText,
-        userId: user.uid,
-        user: {
-          name: user.displayName,
-          avatarUrl: user.photoURL,
-        },
-        createdAt: serverTimestamp(),
-    };
-    
-    addDoc(commentsRef, newComment)
-    .then(() => {
-        setCommentText('');
-        toast({
-            title: 'Comment posted!',
-        });
-    })
-    .catch((error) => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: commentsRef.path,
-        operation: 'create',
-        requestResourceData: newComment
-      }));
-    });
+// Document viewer component for each type
+const DocumentViewer = ({ document }: { document: Document }) => {
+  const getFileExtension = (url: string) => {
+    return url.split('.').pop()?.toLowerCase() || '';
   };
 
+  const renderViewer = () => {
+    const fileExt = getFileExtension(document.file_url);
+    const docType = document.file_type.toLowerCase();
 
-  const handleMouseDown = (e: MouseEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(true);
-    setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y });
-  };
-
-  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
-    setPosition({
-      x: e.clientX - dragStart.x,
-      y: e.clientY - dragStart.y,
-    });
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const zoomFactor = 0.1;
-    const newScale = e.deltaY > 0 ? scale - zoomFactor : scale + zoomFactor;
-    if (newScale >= 0.5 && newScale <= 5) {
-      setScale(newScale);
-    }
-  };
-
-  const resetZoom = () => {
-    setScale(1);
-    setPosition({ x: 0, y: 0 });
-  };
-
-  const handleLike = () => {
-    if (!user || !firestore) return;
-    const documentRef = doc(firestore, 'documents', document.id);
-    
-    updateDoc(documentRef, {
-      likes: increment(1)
-    }).catch(e => {
-       errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: documentRef.path,
-          operation: 'update',
-          requestResourceData: { likes: 'increment' }
-       }));
-    });
-  };
-  
-  const getFileViewer = () => {
-    const { documentType, fileUrl, title } = document;
-
-    if (documentType === 'Image') {
+    // PDF Documents
+    if (docType.includes('pdf') || fileExt === 'pdf') {
       return (
-        <div 
-          className="relative w-full h-full overflow-hidden cursor-grab active:cursor-grabbing"
-          ref={imageRef}
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
-          onWheel={handleWheel}
-        >
-          <div
-            className="absolute"
-            style={{
-              left: `50%`,
-              top: `50%`,
-              transform: `translate(-50%, -50%) translate(${position.x}px, ${position.y}px) scale(${scale})`,
-              transition: isDragging ? 'none' : 'transform 0.1s ease-out',
-            }}
-          >
-            <Image
-              src={fileUrl}
-              alt={title}
-              width={1920}
-              height={1080}
-              className="max-w-none h-auto w-auto object-contain"
-              draggable="false"
-            />
-          </div>
+        <iframe
+          src={`${document.file_url}#toolbar=1&navpanes=1&scrollbar=1&view=FitH`}
+          className="w-full h-full border-0"
+          title={document.title}
+        />
+      );
+    }
+
+    // Image Files
+    if (docType.includes('image') || ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(fileExt)) {
+      return (
+        <div className="w-full h-full flex items-center justify-center bg-gray-100">
+          <img
+            src={document.file_url}
+            alt={document.title}
+            className="max-w-full max-h-full object-contain"
+            style={{ imageRendering: 'high-quality' }}
+          />
         </div>
       );
     }
-    
-    if (documentType === 'Word' || documentType === 'PPT') {
-        const officeViewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fileUrl)}`;
-        return (
-            <iframe
-                src={officeViewerUrl}
-                className="w-full h-full"
-                title={title}
-                frameBorder="0"
-            />
-        );
+
+    // Word Documents
+    if (docType.includes('word') || ['doc', 'docx'].includes(fileExt)) {
+      return (
+        <iframe
+          src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(document.file_url)}`}
+          className="w-full h-full border-0"
+          title={document.title}
+        />
+      );
     }
 
-    if (documentType === 'PDF' || documentType === 'Exam Paper' || documentType === 'Notes') {
-        return (
-            <iframe
-            src={fileUrl}
-            className="w-full h-full"
-            title={title}
-            />
-        );
+    // PowerPoint Presentations
+    if (docType.includes('powerpoint') || docType.includes('presentation') || ['ppt', 'pptx'].includes(fileExt)) {
+      return (
+        <iframe
+          src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(document.file_url)}`}
+          className="w-full h-full border-0"
+          title={document.title}
+        />
+      );
     }
-    
+
+    // Excel Spreadsheets
+    if (docType.includes('excel') || docType.includes('spreadsheet') || ['xls', 'xlsx'].includes(fileExt)) {
+      return (
+        <iframe
+          src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(document.file_url)}`}
+          className="w-full h-full border-0"
+          title={document.title}
+        />
+      );
+    }
+
+    // Text Files
+    if (docType.includes('text') || ['txt', 'md', 'rtf'].includes(fileExt)) {
+      return (
+        <iframe
+          src={document.file_url}
+          className="w-full h-full border-0 bg-white"
+          title={document.title}
+        />
+      );
+    }
+
+    // CSV Files
+    if (docType.includes('csv') || fileExt === 'csv') {
+      return (
+        <iframe
+          src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(document.file_url)}`}
+          className="w-full h-full border-0"
+          title={document.title}
+        />
+      );
+    }
+
+    // JSON Files
+    if (docType.includes('json') || fileExt === 'json') {
+      return (
+        <iframe
+          src={document.file_url}
+          className="w-full h-full border-0 bg-gray-900 text-green-400"
+          title={document.title}
+        />
+      );
+    }
+
+    // Default fallback for unsupported types
     return (
-        <div className="w-full h-full flex flex-col items-center justify-center bg-gray-800 text-white p-8 text-center">
-            <Image
-                src={document.thumbnailUrl}
-                alt={title}
-                width={400}
-                height={300}
-                className="rounded-lg object-cover"
-                data-ai-hint={document.thumbnailHint}
-            />
-            <p className="mt-4 mb-2 text-lg font-semibold">This file type cannot be previewed directly.</p>
-            <p className="text-muted-foreground mb-4">Some files, especially from private servers, may have viewing restrictions.</p>
-            <Button asChild>
-                <a href={fileUrl} target="_blank" rel="noopener noreferrer">
-                    <Download className="mr-2 h-4 w-4" />
-                    Open File in New Tab
-                </a>
+      <div className="w-full h-full flex items-center justify-center bg-gray-50">
+        <div className="text-center space-y-6 p-8">
+          <div className="mx-auto w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center">
+            {docType.includes('archive') || docType.includes('zip') ? (
+              <Archive className="h-12 w-12 text-gray-500" />
+            ) : (
+              <File className="h-12 w-12 text-gray-500" />
+            )}
+          </div>
+          <div>
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">{document.title}</h3>
+            <p className="text-gray-600 mb-4">Preview not available for this file type</p>
+            <p className="text-sm text-gray-500 mb-6">
+              File Type: {document.file_type}
+            </p>
+            <Button onClick={() => window.open(document.file_url, '_blank')} className="gap-2">
+              <Download className="h-4 w-4" />
+              Download to View
             </Button>
+          </div>
         </div>
+      </div>
     );
   };
 
-  return (
-    <div className="relative h-screen w-screen bg-background">
-      <div className="absolute inset-0">
-        {getFileViewer()}
-      </div>
+  return renderViewer();
+};
 
-      <div className="absolute top-4 left-4 z-10">
-        <Button asChild variant="secondary" className="rounded-full h-12 w-12 p-0 shadow-lg">
-          <Link href="/">
-            <ArrowLeft className="h-6 w-6" />
-            <span className="sr-only">Back to Documents</span>
-          </Link>
-        </Button>
+export function DocumentView({ document, onClose }: DocumentViewProps) {
+  const [comments, setComments] = useState<Comment[]>(document.comments || []);
+  const [newComment, setNewComment] = useState('');
+  const [isCommenting, setIsCommenting] = useState(false);
+  const [reactions, setReactions] = useState({
+    likes: document.likes,
+    loves: document.loves,
+    happy: document.happy,
+    shared: document.shared,
+  });
+  const [userReaction, setUserReaction] = useState<string | null>(null);
+  const { user } = useAuthContext();
+  const { toast } = useToast();
+
+  const handleReaction = async (type: 'likes' | 'loves' | 'happy' | 'shared') => {
+    if (!user) {
+      toast({
+        variant: 'destructive',
+        title: 'Login Required',
+        description: 'Please log in to react to documents.',
+      });
+      return;
+    }
+
+    try {
+      const result = await handleUserReaction(document.id, type, user.id);
+      
+      setReactions({
+        likes: result.likes,
+        loves: result.loves,
+        happy: result.happy,
+        shared: result.shared,
+      });
+      
+      setUserReaction(result.user_reaction);
+      
+      if (type === 'shared') {
+        navigator.clipboard.writeText(window.location.href);
+        toast({
+          title: 'Link Copied',
+          description: 'Document link copied to clipboard.',
+        });
+      }
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to update reaction.',
+      });
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!user) {
+      toast({
+        variant: 'destructive',
+        title: 'Login Required',
+        description: 'Please log in to download documents.',
+      });
+      return;
+    }
+
+    try {
+      await trackDocumentDownload(document.id, user.id);
+      window.open(document.file_url, '_blank');
+      toast({
+        title: 'Download Started',
+        description: 'Document download has been tracked.',
+      });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Download Error',
+        description: 'Failed to download document.',
+      });
+    }
+  };
+
+  const handleComment = async () => {
+    if (!user || !newComment.trim()) return;
+
+    setIsCommenting(true);
+    try {
+      const comment = await createComment({
+        document_id: document.id,
+        user_id: user.id,
+        user_name: user.user_metadata?.display_name || user.email || 'Anonymous',
+        user_avatar: `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(user.user_metadata?.display_name || user.email || '')}`,
+        content: newComment.trim(),
+      });
+
+      setComments(prev => [comment, ...prev]);
+      setNewComment('');
+      toast({
+        title: 'Comment Added',
+        description: 'Your comment has been posted.',
+      });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to post comment.',
+      });
+    } finally {
+      setIsCommenting(false);
+    }
+  };
+
+  // Load user reaction and track view on mount
+  useEffect(() => {
+    const initializeViewer = async () => {
+      if (user) {
+        try {
+          // Get user's existing reaction
+          const reaction = await getUserReaction(document.id, user.id);
+          setUserReaction(reaction);
+          
+          // Track view
+          await trackDocumentView(document.id, user.id);
+        } catch (error) {
+          console.error('Failed to initialize viewer:', error);
+        }
+      }
+    };
+    initializeViewer();
+  }, [document.id, user]);
+
+  const [showComments, setShowComments] = useState(false);
+
+  return (
+    <>
+      {/* Full Screen Document Viewer - Pure viewing area */}
+      <div className="fixed inset-0 z-50 bg-black">
+        <DocumentViewer document={document} />
       </div>
       
-      <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2 rounded-full bg-card/80 p-2 shadow-2xl shadow-primary/20 backdrop-blur-md">
-          <Button variant="ghost" onClick={handleLike} className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
-              <ThumbsUp className="h-6 w-6" />
-          </Button>
-
-          <Sheet>
-              <SheetTrigger asChild>
-              <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
-                  <MessageSquare className="h-6 w-6" />
+      {/* Control Bar - Outside viewing area at bottom */}
+      <div className="fixed bottom-0 left-0 right-0 z-60 bg-white/95 backdrop-blur border-t shadow-lg">
+        <div className="flex items-center justify-between px-4 py-3">
+          {/* Document Info */}
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <FileText className="h-5 w-5 text-gray-600" />
+              <h1 className="font-semibold text-gray-900 truncate max-w-md">{document.title}</h1>
+            </div>
+            <Badge variant="secondary">{document.file_type}</Badge>
+            <div className="flex items-center gap-1 text-sm text-gray-500">
+              <Eye className="h-4 w-4" />
+              {document.views}
+            </div>
+          </div>
+          
+          {/* Reaction Controls */}
+          <div className="flex items-center gap-2">
+            <Button 
+              variant={userReaction === 'likes' ? 'default' : 'ghost'} 
+              size="sm" 
+              onClick={() => handleReaction('likes')}
+              className={userReaction === 'likes' ? 'bg-blue-500 text-white' : ''}
+            >
+              <ThumbsUp className="h-4 w-4 mr-1" />
+              {reactions.likes}
+            </Button>
+            
+            <Button 
+              variant={userReaction === 'loves' ? 'default' : 'ghost'} 
+              size="sm" 
+              onClick={() => handleReaction('loves')}
+              className={userReaction === 'loves' ? 'bg-red-500 text-white' : ''}
+            >
+              <Heart className="h-4 w-4 mr-1" />
+              {reactions.loves}
+            </Button>
+            
+            <Button 
+              variant={userReaction === 'happy' ? 'default' : 'ghost'} 
+              size="sm" 
+              onClick={() => handleReaction('happy')}
+              className={userReaction === 'happy' ? 'bg-yellow-500 text-white' : ''}
+            >
+              <Smile className="h-4 w-4 mr-1" />
+              {reactions.happy}
+            </Button>
+            
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => handleReaction('shared')}
+            >
+              <Share2 className="h-4 w-4 mr-1" />
+              {reactions.shared}
+            </Button>
+            
+            <Button variant="ghost" size="sm" onClick={handleDownload}>
+              <Download className="h-4 w-4" />
+            </Button>
+            
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => setShowComments(!showComments)}
+            >
+              <MessageCircle className="h-4 w-4 mr-1" />
+              {comments.length}
+            </Button>
+            
+            {onClose && (
+              <Button variant="ghost" size="sm" onClick={onClose}>
+                <X className="h-4 w-4" />
               </Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="flex flex-col bg-card border-l-border">
-              <SheetHeader>
-                  <SheetTitle className="flex items-center gap-2 text-foreground">
-                  <MessageSquare className="w-5 h-5" />
-                  Comments ({document.comments.length})
-                  </SheetTitle>
-              </SheetHeader>
-              <div className="flex-1 flex flex-col justify-between">
-                  <ScrollArea className="flex-1 pr-4 -mr-4">
-                  <div className="space-y-6 py-4">
-                      {document.comments.length > 0 ? (
-                      document.comments.map((comment) => (
-                          <div key={comment.id} className="flex gap-4">
-                          <Avatar>
-                              <AvatarImage src={comment.user.avatarUrl} />
-                              <AvatarFallback>{comment.user.name?.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                          <div className="flex-1">
-                              <div className="flex items-center gap-2">
-                              <p className="font-semibold text-foreground">{comment.user.name}</p>
-                              {comment.createdAt?.toDate && <p className="text-xs text-muted-foreground">
-                                  {format(new Date(comment.createdAt.toDate()), 'MMM d, yyyy')}
-                              </p>}
-                              </div>
-                              <p className="text-muted-foreground mt-1">{comment.text}</p>
-                          </div>
-                          </div>
-                      ))
-                      ) : (
-                      <p className="text-muted-foreground text-center py-8">No comments yet.</p>
-                      )}
-                  </div>
-                  </ScrollArea>
-                  {user && <div className="mt-auto pt-4 border-t">
-                  <div className="flex gap-2">
-                      <Avatar>
-                      <AvatarImage src={user.photoURL || ''} />
-                      <AvatarFallback>{user.displayName?.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      <Textarea placeholder="Add a comment..." className="flex-1 bg-input text-foreground" value={commentText} onChange={(e) => setCommentText(e.target.value)} />
-                  </div>
-                  <Button className="mt-2 w-full" onClick={handlePostComment}>Post Comment</Button>
-                  </div>}
-              </div>
-              </SheetContent>
-          </Sheet>
-
-          <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent" asChild>
-              <a href={document.fileUrl} target="_blank" rel="noopener noreferrer">
-              <Download className="h-6 w-6" />
-              </a>
-          </Button>
+            )}
+          </div>
+        </div>
       </div>
 
-      {document.documentType === 'Image' && (
-          <div className="absolute bottom-4 right-4 z-10 flex items-center gap-2 rounded-full bg-card/80 p-2 shadow-2xl shadow-primary/20 backdrop-blur-md">
-              <Button variant="ghost" onClick={() => setScale(s => Math.min(s + 0.2, 5))} className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
-                  <ZoomIn className="h-6 w-6" />
-              </Button>
-              <Button variant="ghost" onClick={() => setScale(s => Math.max(s - 0.2, 0.5))} className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
-                  <ZoomOut className="h-6 w-6" />
-              </Button>
-                <Button variant="ghost" onClick={resetZoom} className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
-                  <SearchX className="h-6 w-6" />
-              </Button>
+      {/* Comments Panel - Slides from right */}
+      {showComments && (
+        <div className="fixed top-0 right-0 w-80 h-full bg-white shadow-xl z-70 flex flex-col">
+          <div className="p-4 border-b flex items-center justify-between">
+            <h3 className="font-semibold">Comments</h3>
+            <Button variant="ghost" size="sm" onClick={() => setShowComments(false)}>
+              <X className="h-4 w-4" />
+            </Button>
           </div>
+          
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 pb-20">
+            {comments.map((comment) => (
+              <div key={comment.id} className="flex gap-3">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={comment.user_avatar || ''} />
+                  <AvatarFallback className="text-xs">
+                    {comment.user_name.charAt(0).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-sm font-medium">{comment.user_name}</span>
+                    <span className="text-xs text-gray-500">
+                      {formatDistanceToNow(new Date(comment.created_at))} ago
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-700">{comment.content}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          
+          {user && (
+            <div className="p-4 border-t">
+              <div className="flex gap-2">
+                <Textarea
+                  placeholder="Add a comment..."
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  className="flex-1 min-h-[60px] resize-none"
+                />
+                <Button 
+                  onClick={handleComment} 
+                  disabled={!newComment.trim() || isCommenting}
+                  size="sm"
+                >
+                  {isCommenting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Post'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
-    </div>
+    </>
   );
 }

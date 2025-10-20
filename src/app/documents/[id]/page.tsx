@@ -1,47 +1,48 @@
-
 'use client';
 
 import { DocumentView } from '@/components/document-view';
 import { notFound, useParams } from 'next/navigation';
-import { useFirestore, useUser, useDoc, useCollection } from '@/firebase';
-import { doc, collection, increment, updateDoc } from 'firebase/firestore';
-import type { FirestoreDocument, Comment } from '@/lib/types';
+import { useAuthContext } from '@/lib/auth-provider';
+import { getDocument, getComments, trackDocumentView } from '@/lib/documents';
+import type { Document, Comment } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function DocumentPage() {
   const params = useParams();
   const id = params.id as string;
-  const firestore = useFirestore();
-  const { data: user } = useUser();
-  
-  const documentRef = useMemo(() => firestore ? doc(firestore, 'documents', id) : null, [firestore, id]);
-  const commentsRef = useMemo(() => firestore ? collection(firestore, 'documents', id, 'comments') : null, [firestore, id]);
-
-  const { data: documentSnapshot, loading: documentLoading, error: documentError } = useDoc(documentRef);
-  const { data: commentsSnapshot, loading: commentsLoading, error: commentsError } = useCollection(commentsRef);
+  const { user } = useAuthContext();
+  const [document, setDocument] = useState<Document | null>(null);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (documentSnapshot?.exists()) {
-      // Increment views only if the user is not the uploader
-      const data = documentSnapshot.data();
-      if (user && data && user.uid !== data.uploaderId && firestore && documentRef) {
-        updateDoc(documentRef, {
-          views: increment(1)
-        }).catch(e => {
-           errorEmitter.emit('permission-error', new FirestorePermissionError({
-              path: documentRef.path,
-              operation: 'update',
-              requestResourceData: { views: 'increment' }
-           }));
-        });
+    async function loadDocument() {
+      try {
+        const [docData, commentsData] = await Promise.all([
+          getDocument(id),
+          getComments(id)
+        ]);
+        
+        setDocument(docData);
+        setComments(commentsData);
+        
+        // Track view if user is logged in
+        if (user) {
+          await trackDocumentView(id, user.id);
+        }
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
       }
     }
-  }, [documentSnapshot, documentRef, user, firestore]);
 
-  if (documentLoading || commentsLoading) {
+    loadDocument();
+  }, [id, user]);
+
+  if (loading) {
     return (
       <div className="p-8">
         <Skeleton className="h-16 w-1/2 mb-4" />
@@ -51,36 +52,23 @@ export default function DocumentPage() {
     );
   }
 
-  if (documentError || commentsError) {
-      // Error is emitted by the hook
-      return (
-          <div className="p-8 text-center">
-              <h1 className="text-2xl font-bold text-destructive">Access Denied</h1>
-              <p className="text-muted-foreground">There was an error loading this document. You may not have permission to view it.</p>
-          </div>
-      );
+  if (error || !document) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center space-y-6 p-8">
+          <h1 className="text-3xl font-bold text-foreground">Document Not Found</h1>
+          <p className="text-muted-foreground">{error || 'This document may have been moved, edited, or deleted.'}</p>
+          <button onClick={() => window.history.back()} className="px-4 py-2 bg-primary text-primary-foreground rounded">
+            Go Back
+          </button>
+        </div>
+      </div>
+    );
   }
-
-  if (!documentSnapshot?.exists()) {
-    notFound();
-  }
-
-  const documentData = documentSnapshot.data() as FirestoreDocument;
-  
-  const document = {
-    ...documentData,
-    id: documentSnapshot.id,
-    uploader: {
-        id: documentData.uploaderId,
-        name: documentData.uploader.name,
-        avatarUrl: documentData.uploader.avatarUrl,
-    },
-    comments: commentsSnapshot?.map(doc => ({ ...doc.data(), id: doc.id } as Comment & {id: string})) || [],
-  };
 
   return (
     <div className="bg-background text-foreground">
-      <DocumentView document={document as any} />
+      <DocumentView document={{ ...document, comments }} />
     </div>
   );
 }

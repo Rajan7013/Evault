@@ -1,8 +1,7 @@
-
 import { AppLayout } from '@/components/app-layout';
 import { SearchPage } from '@/components/search-page';
 
-export default function Search() {
+export default function SearchDocumentsPage() {
   return (
     <AppLayout>
       <SearchPage />

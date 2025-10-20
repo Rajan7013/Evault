@@ -1,224 +1,311 @@
-
 'use client';
 
-import { DocumentCard } from '@/components/document-card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search } from 'lucide-react';
-import { Card } from './ui/card';
-import { useFirestore } from '@/firebase';
-import { collection, query, where, getDocs, QueryConstraint } from 'firebase/firestore';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { DocumentCard } from './document-card';
+import { getDocuments } from '@/lib/documents';
+import { Document } from '@/lib/types';
+import { Input } from './ui/input';
+import { Button } from './ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Badge } from './ui/badge';
 import { Skeleton } from './ui/skeleton';
-import { FirestoreDocument } from '@/lib/types';
-
-type Filters = {
-  documentType: string;
-  course: string;
-  branch: string;
-  year: string;
-  semester: string;
-  regulation: string;
-  subject: string;
-  subjectCode: string;
-};
+import { Search, Filter, X } from 'lucide-react';
 
 export function SearchPage() {
-    const firestore = useFirestore();
-    const [searchQuery, setSearchQuery] = useState('');
-    const [searchResults, setSearchResults] = useState<(FirestoreDocument & { id: string })[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [searched, setSearched] = useState(false);
-    const [filters, setFilters] = useState<Filters>({
-        documentType: '',
-        course: '',
-        branch: '',
-        year: '',
-        semester: '',
-        regulation: '',
-        subject: '',
-        subjectCode: '',
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get('q') || '';
+  
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [filters, setFilters] = useState({
+    course: 'all',
+    branch: 'all',
+    subject: '',
+    subjectCode: '',
+    documentType: 'all',
+    regulation: 'all',
+    year: 'all',
+    semester: 'all',
+    uploader: '',
+    tags: '',
+  });
+
+  useEffect(() => {
+    loadDocuments();
+  }, []);
+
+  const loadDocuments = async () => {
+    try {
+      const docs = await getDocuments(100, 0);
+      setDocuments(docs);
+    } catch (error) {
+      console.error('Error loading documents:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredDocuments = documents.filter(doc => {
+    // Text search
+    const searchLower = searchQuery.toLowerCase();
+    const matchesSearch = !searchQuery || 
+      doc.title.toLowerCase().includes(searchLower) ||
+      doc.description.toLowerCase().includes(searchLower) ||
+      doc.subject.toLowerCase().includes(searchLower) ||
+      doc.uploader_name.toLowerCase().includes(searchLower) ||
+      doc.tags.some(tag => tag.toLowerCase().includes(searchLower));
+
+    // Advanced filter matches
+    const matchesCourse = filters.course === 'all' || doc.course === filters.course;
+    const matchesBranch = filters.branch === 'all' || doc.branch === filters.branch;
+    const matchesSubject = !filters.subject || doc.subject.toLowerCase().includes(filters.subject.toLowerCase());
+    const matchesSubjectCode = !filters.subjectCode || doc.subject_code.toLowerCase().includes(filters.subjectCode.toLowerCase());
+    const matchesDocumentType = filters.documentType === 'all' || doc.file_type === filters.documentType;
+    const matchesRegulation = filters.regulation === 'all' || doc.regulation === filters.regulation;
+    const matchesYear = filters.year === 'all' || doc.year === filters.year;
+    const matchesSemester = filters.semester === 'all' || doc.semester === filters.semester;
+    const matchesUploader = !filters.uploader || doc.uploader_name.toLowerCase().includes(filters.uploader.toLowerCase());
+    const matchesTags = !filters.tags || doc.tags.some(tag => tag.toLowerCase().includes(filters.tags.toLowerCase()));
+
+    return matchesSearch && matchesCourse && matchesBranch && matchesSubject && matchesSubjectCode && 
+           matchesDocumentType && matchesRegulation && matchesYear && matchesSemester && matchesUploader && matchesTags;
+  });
+
+  const uniqueValues = {
+    courses: [...new Set(documents.map(doc => doc.course))],
+    branches: [...new Set(documents.map(doc => doc.branch))],
+    regulations: [...new Set(documents.map(doc => doc.regulation))],
+    documentTypes: [...new Set(documents.map(doc => doc.file_type))],
+    years: [...new Set(documents.map(doc => doc.year))],
+    semesters: [...new Set(documents.map(doc => doc.semester))],
+  };
+
+  const clearFilters = () => {
+    setFilters({
+      course: 'all',
+      branch: 'all',
+      subject: '',
+      subjectCode: '',
+      documentType: 'all',
+      regulation: 'all',
+      year: 'all',
+      semester: 'all',
+      uploader: '',
+      tags: '',
     });
+    setSearchQuery('');
+  };
 
-    const handleFilterChange = (filterName: keyof Filters, value: string) => {
-        setFilters(prev => ({ ...prev, [filterName]: value }));
-    };
+  const activeFiltersCount = Object.values(filters).filter(value => value !== 'all' && value !== '').length + (searchQuery ? 1 : 0);
 
-    const handleSearch = async () => {
-        setLoading(true);
-        setSearched(true);
-        try {
-            const documentsRef = collection(firestore, 'documents');
-            let queryConstraints: QueryConstraint[] = [];
-
-            if (searchQuery.trim()) {
-                queryConstraints.push(where('tags', 'array-contains-any', searchQuery.trim().toLowerCase().split(' ')));
-            }
-
-            Object.entries(filters).forEach(([key, value]) => {
-                if (value) {
-                    const field = key as keyof Filters;
-                    if (field === 'year' || field === 'semester') {
-                        queryConstraints.push(where(field, '==', Number(value)));
-                    } else {
-                        queryConstraints.push(where(field, '==', value));
-                    }
-                }
-            });
-
-            if (queryConstraints.length === 0 && !searchQuery.trim()) {
-              setSearchResults([]);
-              setLoading(false);
-              return;
-            }
-
-            const q = query(documentsRef, ...queryConstraints);
-            const querySnapshot = await getDocs(q);
-            const results = querySnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as FirestoreDocument & { id: string }));
-            setSearchResults(results);
-        } catch (error) {
-            console.error("Error searching documents: ", error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
+  if (loading) {
     return (
-        <div className="flex flex-col gap-4">
-            <Card className="p-4 shadow-sm">
-              <div className="flex flex-col gap-2">
-                <div className="flex flex-col md:flex-row gap-2">
-                  <Input
-                      placeholder="Search by keyword, tag..."
-                      className="bg-background flex-grow"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                  />
-                  <Button className="w-full md:w-auto" onClick={handleSearch} disabled={loading}>
-                      <Search className="mr-2 h-4 w-4" />
-                      {loading ? 'Searching...' : 'Search'}
-                  </Button>
-                </div>
-                
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 pt-2">
-                    <Select value={filters.documentType} onValueChange={(v) => handleFilterChange('documentType', v)}>
-                        <SelectTrigger className="bg-background"><SelectValue placeholder="Type" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="Notes">Notes</SelectItem>
-                            <SelectItem value="Exam Paper">Exam Paper</SelectItem>
-                            <SelectItem value="Assignment">Assignment</SelectItem>
-                            <SelectItem value="Image">Image</SelectItem>
-                            <SelectItem value="PPT">PPT</SelectItem>
-                            <SelectItem value="PDF">PDF</SelectItem>
-                            <SelectItem value="Word">Word Document</SelectItem>
-                            <SelectItem value="Lab Manual">Lab Manual</SelectItem>
-                            <SelectItem value="ZIP">ZIP</SelectItem>
-                            <SelectItem value="JSON">JSON</SelectItem>
-                            <SelectItem value="CSV">CSV</SelectItem>
-                            <SelectItem value="Certificate">Certificate</SelectItem>
-                            <SelectItem value="Resume">Resume</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Select value={filters.course} onValueChange={(v) => handleFilterChange('course', v)}>
-                        <SelectTrigger className="bg-background"><SelectValue placeholder="Course" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="B-Tech">B-Tech</SelectItem>
-                            <SelectItem value="M-Tech">M-Tech</SelectItem>
-                            <SelectItem value="MBA">MBA</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Select value={filters.branch} onValueChange={(v) => handleFilterChange('branch', v)}>
-                        <SelectTrigger className="bg-background"><SelectValue placeholder="Branch" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="Computer Science and Engineering">Computer Science and Engineering (CSE)</SelectItem>
-                            <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (Artificial Intelligence and Machine Learning)</SelectItem>
-                            <SelectItem value="CSE (Data Science)">CSE (Data Science)</SelectItem>
-                            <SelectItem value="CSE (Cyber Security)">CSE (Cyber Security)</SelectItem>
-                            <SelectItem value="Information Technology">Information Technology (IT)</SelectItem>
-                            <SelectItem value="Electronics and Communication Engineering">Electronics and Communication Engineering (ECE)</SelectItem>
-                            <SelectItem value="Electrical and Electronics Engineering">Electrical and Electronics Engineering (EEE)</SelectItem>
-                            <SelectItem value="Mechanical Engineering">Mechanical Engineering (ME)</SelectItem>
-                            <SelectItem value="Civil Engineering">Civil Engineering (CE)</SelectItem>
-                            <SelectItem value="Aeronautical Engineering">Aeronautical Engineering</SelectItem>
-                            <SelectItem value="Chemical Engineering">Chemical Engineering</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Input
-                        placeholder="Subject"
-                        className="bg-background"
-                        value={filters.subject}
-                        onChange={(e) => handleFilterChange('subject', e.target.value)}
-                    />
-                    <Select value={filters.year} onValueChange={(v) => handleFilterChange('year', v)}>
-                        <SelectTrigger className="bg-background"><SelectValue placeholder="Year" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="1">1</SelectItem>
-                            <SelectItem value="2">2</SelectItem>
-                            <SelectItem value="3">3</SelectItem>
-                            <SelectItem value="4">4</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Select value={filters.semester} onValueChange={(v) => handleFilterChange('semester', v)}>
-                        <SelectTrigger className="bg-background"><SelectValue placeholder="Semester" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="1">1</SelectItem>
-                            <SelectItem value="2">2</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Select value={filters.regulation} onValueChange={(v) => handleFilterChange('regulation', v)}>
-                        <SelectTrigger className="bg-background"><SelectValue placeholder="Regulation" /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="R23">R23</SelectItem>
-                          <SelectItem value="R25">R25</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Input
-                        placeholder="Subject Code"
-                        className="bg-background"
-                        value={filters.subjectCode}
-                        onChange={(e) => handleFilterChange('subjectCode', e.target.value)}
-                    />
-                </div>
-              </div>
-            </Card>
-
-            <div>
-                {loading ? (
-                    <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-4 mt-6">
-                        {Array.from({ length: 8 }).map((_, i) => (
-                            <div key={i} className="flex flex-col space-y-3">
-                                <Skeleton className="h-[200px] w-full rounded-xl" />
-                                <div className="space-y-2">
-                                    <Skeleton className="h-4 w-4/5" />
-                                    <Skeleton className="h-4 w-2/5" />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                ) : searched ? (
-                    <>
-                        <p className='text-muted-foreground my-4'>Showing {searchResults.length} results.</p>
-                        {searchResults.length > 0 ? (
-                            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                                {searchResults.map((doc) => (
-                                    <DocumentCard key={doc.id} document={doc} />
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="text-center py-16">
-                              <p className="text-lg text-muted-foreground">No documents found matching your criteria.</p>
-                              <p className="text-sm text-muted-foreground">Try adjusting your search query or filters.</p>
-                            </div>
-                        )}
-                    </>
-                ) : (
-                  <div className="text-center py-16">
-                    <p className="text-lg text-muted-foreground">Enter a search term or apply filters to find documents.</p>
-                  </div>
-                )}
-            </div>
+      <div className="space-y-3">
+        <Skeleton className="h-9 w-full" />
+        <div className="flex gap-2">
+          <Skeleton className="h-8 w-24" />
+          <Skeleton className="h-8 w-24" />
+          <Skeleton className="h-8 w-20" />
         </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <Skeleton key={i} className="h-64 w-full" />
+          ))}
+        </div>
+      </div>
     );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-3">
+        {activeFiltersCount > 0 && (
+          <Badge variant="secondary" className="w-fit">
+            {activeFiltersCount} filter{activeFiltersCount > 1 ? 's' : ''} active
+          </Badge>
+        )}
+
+        {/* Search Input */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search documents..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 pr-10 h-9"
+          />
+          {searchQuery && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-1 top-1/2 transform -translate-y-1/2 h-7 w-7 p-0"
+            >
+              <X className="h-3 w-3" />
+            </Button>
+          )}
+        </div>
+
+        {/* Quick Filters */}
+        <div className="flex flex-wrap gap-2 items-center">
+          <Select value={filters.course} onValueChange={(value) => setFilters(prev => ({ ...prev, course: value }))}>
+            <SelectTrigger className="w-24 h-8 text-xs">
+              <SelectValue placeholder="Course" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All</SelectItem>
+              {uniqueValues.courses.map(course => (
+                <SelectItem key={course} value={course}>{course}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={filters.documentType} onValueChange={(value) => setFilters(prev => ({ ...prev, documentType: value }))}>
+            <SelectTrigger className="w-24 h-8 text-xs">
+              <SelectValue placeholder="Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All</SelectItem>
+              {uniqueValues.documentTypes.map(type => (
+                <SelectItem key={type} value={type}>{type}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => setShowAdvanced(!showAdvanced)}
+            className="h-8 px-3 text-xs"
+          >
+            <Filter className="h-3 w-3 mr-1" />
+            Advanced
+          </Button>
+
+          {activeFiltersCount > 0 && (
+            <Button variant="outline" onClick={clearFilters} size="sm" className="h-8 px-3 text-xs">
+              Clear ({activeFiltersCount})
+            </Button>
+          )}
+        </div>
+
+        {/* Advanced Filters */}
+        {showAdvanced && (
+          <div className="bg-muted/50 p-3 rounded-lg space-y-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
+              <Select value={filters.branch} onValueChange={(value) => setFilters(prev => ({ ...prev, branch: value }))}>
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue placeholder="Branch" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Branches</SelectItem>
+                  {uniqueValues.branches.map(branch => (
+                    <SelectItem key={branch} value={branch}>{branch.split('(')[0].trim()}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Input
+                placeholder="Subject"
+                value={filters.subject}
+                onChange={(e) => setFilters(prev => ({ ...prev, subject: e.target.value }))}
+                className="h-8 text-xs"
+              />
+
+              <Input
+                placeholder="Subject Code"
+                value={filters.subjectCode}
+                onChange={(e) => setFilters(prev => ({ ...prev, subjectCode: e.target.value }))}
+                className="h-8 text-xs"
+              />
+
+              <Select value={filters.regulation} onValueChange={(value) => setFilters(prev => ({ ...prev, regulation: value }))}>
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue placeholder="Regulation" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Regulations</SelectItem>
+                  {uniqueValues.regulations.map(regulation => (
+                    <SelectItem key={regulation} value={regulation}>{regulation}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={filters.year} onValueChange={(value) => setFilters(prev => ({ ...prev, year: value }))}>
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue placeholder="Year" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Years</SelectItem>
+                  {uniqueValues.years.map(year => (
+                    <SelectItem key={year} value={year}>{year}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={filters.semester} onValueChange={(value) => setFilters(prev => ({ ...prev, semester: value }))}>
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue placeholder="Semester" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Semesters</SelectItem>
+                  {uniqueValues.semesters.map(semester => (
+                    <SelectItem key={semester} value={semester}>{semester}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Input
+                placeholder="Uploader"
+                value={filters.uploader}
+                onChange={(e) => setFilters(prev => ({ ...prev, uploader: e.target.value }))}
+                className="h-8 text-xs"
+              />
+
+              <Input
+                placeholder="Tags"
+                value={filters.tags}
+                onChange={(e) => setFilters(prev => ({ ...prev, tags: e.target.value }))}
+                className="h-8 text-xs"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Results */}
+      <div>
+        <p className="text-xs text-muted-foreground mb-2">
+          {filteredDocuments.length} document{filteredDocuments.length !== 1 ? 's' : ''}
+          {searchQuery && ` for "${searchQuery}"`}
+        </p>
+
+        {filteredDocuments.length > 0 ? (
+          <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-2">
+            {filteredDocuments.map((document) => (
+              <DocumentCard key={document.id} document={document} />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-8">
+            <Search className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
+            <div>
+              <h3 className="text-sm font-medium">No documents found</h3>
+              <p className="text-xs text-muted-foreground mb-3">
+                Try adjusting your search terms or filters
+              </p>
+            </div>
+            {activeFiltersCount > 0 && (
+              <Button variant="outline" onClick={clearFilters} size="sm">
+                Clear filters
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }

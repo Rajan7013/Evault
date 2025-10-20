@@ -6,13 +6,12 @@ export type User = {
 
 export type Comment = {
   id: string;
-  text: string;
-  user: {
-    name: string;
-    avatarUrl: string;
-  };
-  userId: string;
-  createdAt: any;
+  content: string;
+  user_name: string;
+  user_avatar: string | null;
+  user_id: string;
+  document_id: string;
+  created_at: string;
 };
 
 export type Document = {
@@ -22,26 +21,24 @@ export type Document = {
   regulation: string;
   course: string;
   branch: string;
-  year: number;
-  semester: number;
   subject: string;
-  subjectCode: string;
-  documentType: string;
+  subject_code: string;
+  year: string;
+  semester: string;
+  file_type: string;
   tags: string[];
-  uploaderId: string;
-  uploader: User;
-  uploadDate: any;
-  fileUrl: string;
-  thumbnailUrl: string;
-  thumbnailHint: string;
+  uploader_id: string;
+  uploader_name: string;
+  uploader_avatar: string | null;
+  created_at: string;
+  updated_at: string;
+  file_url: string;
   downloads: number;
   views: number;
   likes: number;
+  loves: number;
+  happy: number;
+  shared: number;
 };
 
-export type FirestoreDocument = Omit<Document, 'id' | 'uploader'> & {
-  uploader: {
-    name: string;
-    avatarUrl: string;
-  }
-};
+export type ReactionType = 'likes' | 'loves' | 'happy' | 'shared';

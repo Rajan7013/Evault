@@ -17,8 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
-import { useAuth, useUser } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { useAuthContext } from '@/lib/auth-provider';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
@@ -30,8 +29,7 @@ const formSchema = z.object({
 
 export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
-  const auth = useAuth();
-  const { data: user, loading: userLoading } = useUser();
+  const { user, loading: userLoading, signIn } = useAuthContext();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -50,15 +48,14 @@ export function LoginForm() {
   }, [user, userLoading, router]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!auth) return;
     setIsLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
+      const { error } = await signIn(values.email, values.password);
+      if (error) throw error;
       toast({
         title: 'Login Successful',
         description: "You're now logged in.",
       });
-      // The useEffect will handle the redirect.
     } catch (error: any) {
       toast({
         variant: 'destructive',
