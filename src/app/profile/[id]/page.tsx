@@ -23,7 +23,8 @@ export default function ProfilePage() {
   const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id));
   const [documentsSnapshot, documentsLoading] = useCollection(userDocumentsQuery);
 
-  // 1. Handle Loading State First
+  // 1. Handle Loading State First. This is the highest priority.
+  // If we are loading, we show skeletons and stop any further execution.
   if (userLoading || documentsLoading) {
     return (
         <AppLayout>
@@ -54,14 +55,17 @@ export default function ProfilePage() {
     );
   }
 
-  // 2. Handle Error or Not Found State After Loading
+  // 2. Handle Error or Not Found State After Loading is complete.
+  // This block will only be reached if loading is false.
   if (userError || !userSnapshot || !userSnapshot.exists()) {
     notFound();
   }
 
   // 3. Render Content When Data is Ready
+  // This block is only reached if loading is false and the data exists.
   const user = userSnapshot.data();
-  const creationTime = user.createdAt?.toDate ? user.createdAt.toDate() : new Date(user.createdAt);
+  // Ensure createdAt is converted to a Date object safely
+  const creationTime = user.createdAt?.toDate ? user.createdAt.toDate() : (user.createdAt ? new Date(user.createdAt) : null);
 
   return (
     <AppLayout>
