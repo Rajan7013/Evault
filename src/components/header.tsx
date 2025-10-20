@@ -96,7 +96,7 @@ export function Header() {
 
   return (
     <header className={cn(
-      "sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-header/80 px-4 transition-all duration-300 backdrop-blur-sm lg:h-[70px] lg:px-6",
+      "sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-gradient-to-r from-[hsl(var(--header-gradient-start))] to-[hsl(var(--header-gradient-end))] bg-opacity-80 px-4 text-header-foreground transition-all duration-300 backdrop-blur-sm lg:h-[70px] lg:px-6",
       scrolled ? "shadow-md border-border" : "border-transparent"
     )}>
       <div className="flex items-center gap-3">
@@ -151,15 +151,15 @@ export function Header() {
                     <WifiOff className="h-5 w-5" />
                  </div>
             )}
-            <Button variant="ghost" size="icon" onClick={toggleTheme} className="rounded-full text-muted-foreground hover:text-primary hover:bg-primary/10">
+            <Button variant="ghost" size="icon" onClick={toggleTheme} className="rounded-full text-header-foreground hover:text-primary hover:bg-primary/10">
                 {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </Button>
-            <Button asChild variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-primary hover:bg-primary/10">
+            <Button asChild variant="ghost" size="icon" className="rounded-full text-header-foreground hover:text-primary hover:bg-primary/10">
               <Link href="/notifications">
                 <Bell className="h-5 w-5" />
               </Link>
             </Button>
-             <Button asChild variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-primary hover:bg-primary/10">
+             <Button asChild variant="ghost" size="icon" className="rounded-full text-header-foreground hover:text-primary hover:bg-primary/10">
               <Link href="/settings">
                 <Settings className="h-5 w-5" />
               </Link>
@@ -174,13 +174,13 @@ export function Header() {
           <Button
             variant="ghost"
             size="icon"
-            className="shrink-0 md:hidden"
+            className="shrink-0 md:hidden text-header-foreground"
           >
             <PanelLeft className="h-5 w-5" />
             <span className="sr-only">Toggle navigation menu</span>
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="flex flex-col p-0 bg-header/95 border-r-border backdrop-blur-sm">
+        <SheetContent side="left" className="flex flex-col p-0 bg-gradient-to-b from-[hsl(var(--header-gradient-start))] to-[hsl(var(--header-gradient-end))] border-r-border backdrop-blur-sm">
            <div className="flex h-16 items-center border-b px-4 lg:h-[70px] lg:px-6">
               <Link href="/" className="flex items-center gap-3 font-headline text-2xl font-bold text-primary">
                 <BookCopy className="h-7 w-7" />

@@ -25,8 +25,9 @@
     --ring: 217.2 91.2% 59.8%;
     --radius: 0.5rem;
 
-    --header-background: 0 0% 100%;
     --header-foreground: 222 84% 4.9%;
+    --header-gradient-start: 210 100% 95%;
+    --header-gradient-end: 240 100% 95%;
   }
 
   .dark {
@@ -50,8 +51,9 @@
     --input: 217.2 32.6% 17.5%;
     --ring: 217.2 91.2% 59.8%;
 
-    --header-background: 222 84% 3.9%;
     --header-foreground: 210 40% 98%;
+    --header-gradient-start: 222 84% 5.9%;
+    --header-gradient-end: 242 70% 8%;
   }
 }
 
