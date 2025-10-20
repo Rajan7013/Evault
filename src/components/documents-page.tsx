@@ -211,17 +211,17 @@ export function DocumentsPage() {
                                 <Select value={filters.branch} onValueChange={(v) => handleFilterChange('branch', v)}>
                                     <SelectTrigger className="bg-background/80"><SelectValue placeholder="Branch" /></SelectTrigger>
                                     <SelectContent>
-                                         <SelectItem value="Computer Science and Engineering">CSE</SelectItem>
-                                        <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (AI & ML)</SelectItem>
+                                        <SelectItem value="Computer Science and Engineering">Computer Science and Engineering (CSE)</SelectItem>
+                                        <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (Artificial Intelligence and Machine Learning)</SelectItem>
                                         <SelectItem value="CSE (Data Science)">CSE (Data Science)</SelectItem>
                                         <SelectItem value="CSE (Cyber Security)">CSE (Cyber Security)</SelectItem>
-                                        <SelectItem value="Information Technology">IT</SelectItem>
-                                        <SelectItem value="Electronics and Communication Engineering">ECE</SelectItem>
-                                        <SelectItem value="Electrical and Electronics Engineering">EEE</SelectItem>
-                                        <SelectItem value="Mechanical Engineering">ME</SelectItem>
-                                        <SelectItem value="Civil Engineering">CE</SelectItem>
-                                        <SelectItem value="Aeronautical Engineering">Aeronautical</SelectItem>
-                                        <SelectItem value="Chemical Engineering">Chemical</SelectItem>
+                                        <SelectItem value="Information Technology">Information Technology (IT)</SelectItem>
+                                        <SelectItem value="Electronics and Communication Engineering">Electronics and Communication Engineering (ECE)</SelectItem>
+                                        <SelectItem value="Electrical and Electronics Engineering">Electrical and Electronics Engineering (EEE)</SelectItem>
+                                        <SelectItem value="Mechanical Engineering">Mechanical Engineering (ME)</SelectItem>
+                                        <SelectItem value="Civil Engineering">Civil Engineering (CE)</SelectItem>
+                                        <SelectItem value="Aeronautical Engineering">Aeronautical Engineering</SelectItem>
+                                        <SelectItem value="Chemical Engineering">Chemical Engineering</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <Select value={filters.year} onValueChange={(v) => handleFilterChange('year', v)}>
