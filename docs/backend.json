@@ -65,7 +65,21 @@
         "views": { "type": "number" },
         "likes": { "type": "number" }
       },
-      "required": ["title", "description", "uploaderId", "uploadDate", "fileUrl"]
+      "required": [
+        "title", 
+        "description", 
+        "uploaderId", 
+        "uploadDate", 
+        "fileUrl", 
+        "year", 
+        "semester",
+        "regulation",
+        "course",
+        "branch",
+        "subject",
+        "subjectCode",
+        "documentType"
+      ]
     },
     "Comment": {
       "title": "Comment",
@@ -105,3 +119,5 @@
     }
   }
 }
+
+    

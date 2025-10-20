@@ -41,7 +41,7 @@ const formSchema = z.object({
   subject: z.string().nonempty('Subject Name is required.'),
   subjectCode: z.string().nonempty('Subject Code is required.'),
   documentType: z.string().nonempty('Document type is required.'),
-  file: z.any().refine(files => files?.length > 0, 'File is required.'),
+  file: z.any().refine(files => files?.length === 1, 'A single file is required.'),
 });
 
 export function UploadForm() {
@@ -51,7 +51,7 @@ export function UploadForm() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadStatus, setUploadStatus] = useState<'idle' | 'uploading' | 'processing' | 'success' | 'error'>('idle');
   const { toast } = useToast();
-  const user = useUser();
+  const {data: user} = useUser();
   const firestore = useFirestore();
   const storage = useStorage();
   const router = useRouter();
@@ -86,7 +86,7 @@ export function UploadForm() {
     setIsSuggesting(true);
     try {
       const result = await suggestDocumentTags({ documentContent });
-      setTags(prev => [...new Set([...prev, ...result.tags])]);
+      setTags(prev => [...new Set([...prev, ...result.tags.map(t => t.toLowerCase())])]);
     } catch (error) {
       console.error('AI tag suggestion error:', error);
       toast({
@@ -100,7 +100,7 @@ export function UploadForm() {
   };
 
   const handleAddTag = () => {
-    if (newTag.trim() !== '' && !tags.includes(newTag.trim())) {
+    if (newTag.trim() !== '' && !tags.includes(newTag.trim().toLowerCase())) {
       setTags([...tags, newTag.trim().toLowerCase()]);
       setNewTag('');
     }
@@ -146,11 +146,22 @@ export function UploadForm() {
                         const fileUrl = await getDownloadURL(uploadTask.snapshot.ref);
                         const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/1A1A2E/EAEAEA/png?text=${values.documentType}`;
 
+                        const generatedTags = [
+                            ...tags,
+                            ...values.title.toLowerCase().split(' ').filter(Boolean),
+                            values.subject.toLowerCase(),
+                            values.subjectCode.toLowerCase(),
+                            values.course.toLowerCase(),
+                            values.branch.toLowerCase(),
+                            values.documentType.toLowerCase(),
+                            values.regulation.toLowerCase(),
+                        ];
+
                         const docData = {
                             ...values,
                             year: Number(values.year),
                             semester: Number(values.semester),
-                            tags: [...tags, values.subject.toLowerCase(), values.course.toLowerCase(), values.branch.toLowerCase(), values.documentType.toLowerCase()],
+                            tags: [...new Set(generatedTags)],
                             fileUrl,
                             thumbnailUrl,
                             thumbnailHint: "document placeholder",
@@ -164,6 +175,7 @@ export function UploadForm() {
                             downloads: 0,
                             likes: 0,
                         };
+                        
                         // @ts-ignore
                         delete docData.file;
 
@@ -415,3 +427,5 @@ export function UploadForm() {
     </Card>
   );
 }
+
+    
