@@ -1,3 +1,4 @@
+
 'use client';
 import { AppLayout } from '@/components/app-layout';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -15,14 +16,16 @@ export default function ProfilePage() {
   const { id } = useParams();
   const firestore = useFirestore();
   
+  // Directly get references
   const userRef = doc(firestore, 'users', id as string);
-  const [userSnapshot, userLoading, userError] = useDocument(userRef);
-  
   const documentsRef = collection(firestore, 'documents');
   const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id));
-  const [documentsSnapshot, documentsLoading] = useCollection(userDocumentsQuery);
   
+  // Use hooks to fetch data
+  const [userSnapshot, userLoading, userError] = useDocument(userRef);
+  const [documentsSnapshot, documentsLoading, documentsError] = useCollection(userDocumentsQuery);
 
+  // 1. Handle Loading State: This is the highest priority. If data is fetching, show skeletons.
   if (userLoading || documentsLoading) {
     return (
       <AppLayout>
@@ -53,13 +56,16 @@ export default function ProfilePage() {
     );
   }
 
+  // 2. Handle Not Found or Error State: After loading is complete, check if the user exists.
   if (userError || !userSnapshot || !userSnapshot.exists()) {
     notFound();
   }
-  
+
+  // 3. Render Content: If loading is complete and user exists, process data and render.
   const user = userSnapshot.data();
-  // Ensure createdAt is converted to a Date object safely
-  const creationTime = user.createdAt?.toDate ? user.createdAt.toDate() : (user.createdAt ? new Date(user.createdAt) : null);
+  const creationTime = user.createdAt && typeof user.createdAt.toDate === 'function' 
+    ? user.createdAt.toDate() 
+    : null;
 
   return (
     <AppLayout>
@@ -88,6 +94,7 @@ export default function ProfilePage() {
 
         <div>
             <h2 className="font-headline text-2xl font-bold text-foreground mb-4">Uploaded Documents</h2>
+            {documentsError && <p className="text-destructive">Error loading documents.</p>}
             {documentsSnapshot && documentsSnapshot.docs.length > 0 ? (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                     {documentsSnapshot.docs.map(doc => (
