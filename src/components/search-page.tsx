@@ -85,7 +85,7 @@ export function SearchPage() {
     };
 
     return (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-4">
             <Card className="p-4 shadow-lg shadow-primary/10 bg-card/50 border-border/20">
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col md:flex-row gap-4">
@@ -102,7 +102,7 @@ export function SearchPage() {
                   </Button>
                 </div>
                 
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4 pt-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-2 pt-2">
                     <Select value={filters.documentType} onValueChange={(v) => handleFilterChange('documentType', v)}>
                         <SelectTrigger className="bg-background/80"><SelectValue placeholder="Type" /></SelectTrigger>
                         <SelectContent>
@@ -199,7 +199,7 @@ export function SearchPage() {
                     </div>
                 ) : searched ? (
                     <>
-                        <p className='text-muted-foreground my-6'>Showing {searchResults.length} results.</p>
+                        <p className='text-muted-foreground my-4'>Showing {searchResults.length} results.</p>
                         {searchResults.length > 0 ? (
                             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                                 {searchResults.map((doc) => (
@@ -222,3 +222,5 @@ export function SearchPage() {
         </div>
     );
 }
+
+    

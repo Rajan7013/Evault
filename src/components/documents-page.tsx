@@ -149,7 +149,7 @@ export function DocumentsPage() {
 
 
     return (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-4">
             <Collapsible>
                 <Card className="p-4 shadow-lg shadow-primary/10 bg-card/50 border-border/20">
                     <div className="flex flex-col gap-4">
@@ -180,7 +180,7 @@ export function DocumentsPage() {
                         </div>
                         
                         <CollapsibleContent>
-                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4 pt-4">
+                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-2 pt-2">
                                 <Select value={filters.documentType} onValueChange={(v) => handleFilterChange('documentType', v)}>
                                     <SelectTrigger className="bg-background/80"><SelectValue placeholder="Type" /></SelectTrigger>
                                     <SelectContent>
@@ -285,3 +285,5 @@ export function DocumentsPage() {
         </div>
     );
 }
+
+    
