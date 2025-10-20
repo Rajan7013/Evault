@@ -1,4 +1,3 @@
-
 'use client';
 import { AppLayout } from '@/components/app-layout';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -11,6 +10,7 @@ import { DocumentCard } from '@/components/document-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Mail, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
+import type { Timestamp } from 'firebase/firestore';
 
 export default function ProfilePage() {
   const { id } = useParams();
@@ -59,8 +59,10 @@ export default function ProfilePage() {
 
   const user = userSnapshot.data();
   // Safely convert Firestore Timestamp to Date object.
-  // user.createdAt is a Firestore Timestamp, which has a toDate() method.
-  const creationTime = user.createdAt ? user.createdAt.toDate() : null;
+  // The 'createdAt' field from Firestore is a Timestamp object with a toDate() method.
+  const creationTime = user?.createdAt && typeof (user.createdAt as Timestamp).toDate === 'function' 
+    ? (user.createdAt as Timestamp).toDate() 
+    : null;
 
   return (
     <AppLayout>
