@@ -4,7 +4,7 @@
 import { DocumentView } from '@/components/document-view';
 import { notFound, useParams } from 'next/navigation';
 import { useFirestore, useUser } from '@/firebase';
-import { doc, collection, increment, writeBatch } from 'firebase/firestore';
+import { doc, collection, increment, updateDoc } from 'firebase/firestore';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import type { FirestoreDocument } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -25,20 +25,15 @@ export default function DocumentPage() {
   
   const handleLike = async () => {
     if (!user || !firestore) return;
-    const batch = writeBatch(firestore);
     
-    batch.update(documentRef, {
+    updateDoc(documentRef, {
       likes: increment(1)
-    });
-
-    try {
-      await batch.commit();
-    } catch (e) {
+    }).catch(e => {
        errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: documentRef.path,
           operation: 'update',
        }));
-    }
+    });
   };
 
 

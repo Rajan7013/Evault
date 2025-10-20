@@ -182,11 +182,11 @@ export function UploadForm() {
                   .catch((dbError) => {
                     setUploadStatus('error');
                      errorEmitter.emit('permission-error', new FirestorePermissionError({
-                        path: 'documents',
+                        path: docCollection.path,
                         operation: 'create',
                         requestResourceData: docData,
                     }));
-                    throw dbError; // re-throw to be caught by outer catch
+                    throw dbError;
                   });
                 
                 setUploadStatus('success');
@@ -197,13 +197,13 @@ export function UploadForm() {
                 router.push(`/documents/${docRef.id}`);
 
             } catch (innerError) {
-                setUploadStatus('error');
-                if (!(innerError instanceof FirestorePermissionError)) {
-                    toast({
-                        variant: 'destructive',
-                        title: 'Processing Failed',
-                        description: 'An error occurred while saving document data.',
-                    });
+                if (uploadStatus !== 'error') {
+                  setUploadStatus('error');
+                  toast({
+                      variant: 'destructive',
+                      title: 'Processing Failed',
+                      description: 'An error occurred while saving document data. Check permissions.',
+                  });
                 }
             }
         }
@@ -277,15 +277,15 @@ export function UploadForm() {
                                 <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isUploading}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent>
-                                        <SelectItem value="Computer Science and Engineering">Computer Science and Engineering (CSE)</SelectItem>
-                                        <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (Artificial Intelligence and Machine Learning)</SelectItem>
+                                        <SelectItem value="Computer Science and Engineering">Computer Science and Engineering</SelectItem>
+                                        <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (AI & ML)</SelectItem>
                                         <SelectItem value="CSE (Data Science)">CSE (Data Science)</SelectItem>
                                         <SelectItem value="CSE (Cyber Security)">CSE (Cyber Security)</SelectItem>
-                                        <SelectItem value="Information Technology">Information Technology (IT)</SelectItem>
-                                        <SelectItem value="Electronics and Communication Engineering">Electronics and Communication Engineering (ECE)</SelectItem>
-                                        <SelectItem value="Electrical and Electronics Engineering">Electrical and Electronics Engineering (EEE)</SelectItem>
-                                        <SelectItem value="Mechanical Engineering">Mechanical Engineering (ME)</SelectItem>
-                                        <SelectItem value="Civil Engineering">Civil Engineering (CE)</SelectItem>
+                                        <SelectItem value="Information Technology">Information Technology</SelectItem>
+                                        <SelectItem value="Electronics and Communication Engineering">Electronics and Communication Engineering</SelectItem>
+                                        <SelectItem value="Electrical and Electronics Engineering">Electrical and Electronics Engineering</SelectItem>
+                                        <SelectItem value="Mechanical Engineering">Mechanical Engineering</SelectItem>
+                                        <SelectItem value="Civil Engineering">Civil Engineering</SelectItem>
                                         <SelectItem value="Aeronautical Engineering">Aeronautical Engineering</SelectItem>
                                         <SelectItem value="Chemical Engineering">Chemical Engineering</SelectItem>
                                     </SelectContent>
@@ -420,5 +420,3 @@ export function UploadForm() {
     </Card>
   );
 }
-
-    

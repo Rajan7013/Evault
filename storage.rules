@@ -1,26 +1,20 @@
 
 rules_version = '2';
-
 service firebase.storage {
   match /b/{bucket}/o {
-    // Helper function to check if the user is signed in
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    // Avatars: Allow users to read/write their own avatar
-    // Public read is allowed for displaying user profiles
-    match /avatars/{userId}/{fileName} {
+    // Allow public read access to all files.
+    match /{allPaths=**} {
       allow read: if true;
-      allow write: if isSignedIn() && request.auth.uid == userId;
     }
 
-    // Documents: Allow authenticated users to upload documents.
-    // Files must be under 5MB.
-    // Public read is allowed so anyone can view/download the files.
+    // Allow writes only to the 'documents' and 'avatars' folders for authenticated users.
+    // Users can only write to their own subdirectory, identified by their UID.
     match /documents/{userId}/{fileName} {
-      allow read: if true;
-      allow create: if isSignedIn() && request.auth.uid == userId && request.resource.size < 5 * 1024 * 1024;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    match /avatars/{userId}/{fileName} {
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
   }
 }
