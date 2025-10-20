@@ -5,14 +5,13 @@ import { DocumentCard } from '@/components/document-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, SlidersHorizontal } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { Card } from './ui/card';
 import { useFirestore } from '@/firebase';
 import { collection, query, where, getDocs, QueryConstraint } from 'firebase/firestore';
 import { useState } from 'react';
 import { Skeleton } from './ui/skeleton';
 import { FirestoreDocument } from '@/lib/types';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 
 type Filters = {
   documentType: string;
@@ -21,6 +20,8 @@ type Filters = {
   year: string;
   semester: string;
   regulation: string;
+  subject: string;
+  subjectCode: string;
 };
 
 export function SearchPage() {
@@ -36,6 +37,8 @@ export function SearchPage() {
         year: '',
         semester: '',
         regulation: '',
+        subject: '',
+        subjectCode: '',
     });
 
     const handleFilterChange = (filterName: keyof Filters, value: string) => {
@@ -47,10 +50,10 @@ export function SearchPage() {
         setSearched(true);
         try {
             const documentsRef = collection(firestore, 'documents');
-            const queryConstraints: QueryConstraint[] = [];
+            let queryConstraints: QueryConstraint[] = [];
 
             if (searchQuery.trim()) {
-                queryConstraints.push(where('tags', 'array-contains', searchQuery.trim().toLowerCase()));
+                queryConstraints.push(where('tags', 'array-contains-any', searchQuery.trim().toLowerCase().split(' ')));
             }
 
             Object.entries(filters).forEach(([key, value]) => {
@@ -93,7 +96,7 @@ export function SearchPage() {
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col md:flex-row gap-4">
                   <Input
-                      placeholder="Search by keyword, tag, subject code..."
+                      placeholder="Search by keyword, tag..."
                       className="bg-background/80 flex-grow"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
@@ -105,7 +108,7 @@ export function SearchPage() {
                   </Button>
                 </div>
                 
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 pt-2">
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4 pt-2">
                     <Select value={filters.documentType} onValueChange={(v) => handleFilterChange('documentType', v)}>
                         <SelectTrigger className="bg-background/80"><SelectValue placeholder="Type" /></SelectTrigger>
                         <SelectContent>
@@ -159,6 +162,18 @@ export function SearchPage() {
                           <SelectItem value="R25">R25</SelectItem>
                         </SelectContent>
                     </Select>
+                    <Input
+                        placeholder="Subject"
+                        className="bg-background/80"
+                        value={filters.subject}
+                        onChange={(e) => handleFilterChange('subject', e.target.value)}
+                    />
+                    <Input
+                        placeholder="Subject Code"
+                        className="bg-background/80"
+                        value={filters.subjectCode}
+                        onChange={(e) => handleFilterChange('subjectCode', e.target.value)}
+                    />
                 </div>
               </div>
             </Card>
