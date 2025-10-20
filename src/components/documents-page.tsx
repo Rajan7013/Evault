@@ -54,8 +54,17 @@ export function DocumentsPage() {
     const handleFilterChange = (filterName: keyof Filters, value: string) => {
         setFilters(prev => ({ ...prev, [filterName]: value }));
     };
+    
+    const isFilterActive = () => {
+        return searchQuery.trim() !== '' || Object.values(filters).some(v => v !== '');
+    }
 
     const handleSearch = async () => {
+        if (!isFilterActive()) {
+            setSearchResults(null);
+            return;
+        }
+
         setLoading(true);
         try {
             let queryConstraints: QueryConstraint[] = [];
@@ -75,12 +84,6 @@ export function DocumentsPage() {
                     }
                 }
             });
-
-            if (queryConstraints.length === 0) {
-              setSearchResults(null);
-              setLoading(false);
-              return;
-            }
 
             const q = query(documentsRef, ...queryConstraints, orderBy('uploadDate', 'desc'));
             const querySnapshot = await getDocs(q);
@@ -103,8 +106,6 @@ export function DocumentsPage() {
         setSearchResults(null);
     }
     
-    const isFilterActive = searchQuery.trim() !== '' || Object.values(filters).some(v => v !== '');
-
     const DocumentGrid = ({ documents, loading: gridLoading, count = 8 }: { documents: any[] | undefined, loading: boolean, count?: number }) => {
         if (loading || gridLoading) {
             return (
@@ -172,7 +173,7 @@ export function DocumentsPage() {
                                     Advanced Search
                                 </Button>
                             </CollapsibleTrigger>
-                             {isFilterActive && (
+                             {isFilterActive() && (
                                 <Button variant="ghost" onClick={clearSearch} className="w-full md:w-auto">
                                     <X className="mr-2 h-4 w-4" />
                                     Clear
@@ -269,7 +270,7 @@ export function DocumentsPage() {
                 </Card>
             </Collapsible>
 
-            {isFilterActive ? (
+            {isFilterActive() ? (
                 <DocumentGrid documents={searchResults} loading={loading} count={8} />
             ) : (
                 <Tabs defaultValue="recent">

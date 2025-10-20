@@ -138,11 +138,15 @@ export function Header() {
             <Button variant="ghost" size="icon" onClick={toggleTheme} className="rounded-full text-muted-foreground hover:text-accent hover:bg-accent/10">
                 {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </Button>
-            <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-accent hover:bg-accent/10">
-              <Bell className="h-5 w-5" />
+            <Button asChild variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-accent hover:bg-accent/10">
+              <Link href="/notifications">
+                <Bell className="h-5 w-5" />
+              </Link>
             </Button>
-             <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-accent hover:bg-accent/10">
-              <Settings className="h-5 w-5" />
+             <Button asChild variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-accent hover:bg-accent/10">
+              <Link href="/settings">
+                <Settings className="h-5 w-5" />
+              </Link>
             </Button>
             <UserNav />
         </div>

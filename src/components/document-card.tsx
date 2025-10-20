@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import Image from 'next/image';
 import type { FirestoreDocument } from '@/lib/types';
@@ -11,12 +12,38 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { formatDistanceToNow } from 'date-fns';
 import { Badge } from './ui/badge';
+import { cn } from '@/lib/utils';
 
 interface DocumentCardProps {
   document: FirestoreDocument & { id: string };
 }
 
 export function DocumentCard({ document }: DocumentCardProps) {
+    const getBadgeVariant = (docType: string) => {
+    switch (docType) {
+      case 'PDF':
+      case 'Exam Paper':
+      case 'Notes':
+        return 'destructive';
+      case 'PPT':
+      case 'Word':
+        return 'default';
+      case 'Image':
+        return 'secondary';
+      default:
+        return 'outline';
+    }
+  };
+
+  const getBadgeClass = (docType: string) => {
+    switch(docType) {
+        case 'PPT': return 'bg-orange-500 text-white';
+        case 'Word': return 'bg-blue-500 text-white';
+        default: return '';
+    }
+  }
+
+
   return (
     <Link href={`/documents/${document.id}`} className="block group">
       <Card className="flex flex-col h-full bg-card hover:border-accent transition-all duration-300 transform motion-reduce:transform-none group-hover:-translate-y-1 group-hover:shadow-lg group-hover:shadow-accent/20">
@@ -31,18 +58,12 @@ export function DocumentCard({ document }: DocumentCardProps) {
             />
              <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
              <div className="absolute top-2 right-2">
-                <Badge variant={
-                    document.documentType === 'PDF' ? 'destructive' :
-                    document.documentType === 'Exam Paper' ? 'destructive' :
-                    document.documentType === 'Notes' ? 'destructive' :
-                    document.documentType === 'PPT' ? 'default' :
-                    document.documentType === 'Word' ? 'default' :
-                    document.documentType === 'Image' ? 'secondary' :
-                    'outline'
-                } className={
-                    document.documentType === 'PPT' ? 'bg-orange-500 text-white' :
-                    document.documentType === 'Word' ? 'bg-blue-500 text-white' : ''
-                }>{document.documentType}</Badge>
+                <Badge 
+                    variant={getBadgeVariant(document.documentType)} 
+                    className={cn(getBadgeClass(document.documentType))}
+                >
+                    {document.documentType}
+                </Badge>
             </div>
           </div>
           <CardTitle className="text-lg font-semibold leading-tight h-12 overflow-hidden text-foreground group-hover:text-primary transition-colors">{document.title}</CardTitle>

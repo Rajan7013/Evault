@@ -1,23 +1,46 @@
+
 'use client';
 
 import { DocumentView } from '@/components/document-view';
 import { notFound, useParams } from 'next/navigation';
-import { useFirestore } from '@/firebase';
-import { doc, collection } from 'firebase/firestore';
+import { useFirestore, useUser } from '@/firebase';
+import { doc, collection, increment, writeBatch } from 'firebase/firestore';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import type { FirestoreDocument } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection } from 'react-firebase-hooks/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function DocumentPage() {
   const params = useParams();
   const id = params.id as string;
   const firestore = useFirestore();
+  const user = useUser();
   const documentRef = doc(firestore, 'documents', id);
   const [documentSnapshot, loading, error] = useDocument(documentRef);
 
   const commentsRef = collection(firestore, 'documents', id, 'comments');
   const [commentsSnapshot] = useCollection(commentsRef);
+  
+  const handleLike = async () => {
+    if (!user || !firestore) return;
+    const batch = writeBatch(firestore);
+    
+    batch.update(documentRef, {
+      likes: increment(1)
+    });
+
+    try {
+      await batch.commit();
+    } catch (e) {
+       errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: documentRef.path,
+          operation: 'update',
+       }));
+    }
+  };
+
 
   if (loading) {
     return (
@@ -48,7 +71,7 @@ export default function DocumentPage() {
 
   return (
     <div className="bg-background text-foreground">
-      <DocumentView document={document as any} />
+      <DocumentView document={document as any} onLike={handleLike} />
     </div>
   );
 }

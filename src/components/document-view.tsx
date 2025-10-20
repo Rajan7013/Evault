@@ -21,12 +21,15 @@ import React, { useState, useRef, MouseEvent } from 'react';
 import { useAuth, useFirestore, useUser } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 interface DocumentViewProps {
   document: Document & { comments: (CommentType & {id: string})[] };
+  onLike: () => void;
 }
 
-export function DocumentView({ document }: DocumentViewProps) {
+export function DocumentView({ document, onLike }: DocumentViewProps) {
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -38,7 +41,7 @@ export function DocumentView({ document }: DocumentViewProps) {
   const { toast } = useToast();
 
   const handlePostComment = async () => {
-    if (!user || !commentText.trim()) return;
+    if (!user || !commentText.trim() || !firestore) return;
 
     const commentsRef = collection(firestore, 'documents', document.id, 'comments');
     try {
@@ -56,11 +59,10 @@ export function DocumentView({ document }: DocumentViewProps) {
         title: 'Comment posted!',
       });
     } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not post comment.',
-      });
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: commentsRef.path,
+        operation: 'create',
+      }));
     }
   };
 
@@ -193,7 +195,7 @@ export function DocumentView({ document }: DocumentViewProps) {
       </div>
       
       <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2 rounded-full bg-card/80 p-2 shadow-2xl shadow-primary/20 backdrop-blur-md">
-          <Button variant="ghost" className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
+          <Button variant="ghost" onClick={onLike} className="rounded-full h-12 w-12 p-0 text-muted-foreground hover:bg-accent/20 hover:text-accent">
               <ThumbsUp className="h-6 w-6" />
           </Button>
 
