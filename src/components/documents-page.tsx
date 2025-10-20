@@ -180,7 +180,7 @@ export function DocumentsPage() {
                         </div>
                         
                         <CollapsibleContent>
-                             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2">
+                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4">
                                 <Select value={filters.documentType} onValueChange={(v) => handleFilterChange('documentType', v)}>
                                     <SelectTrigger className="bg-background/80"><SelectValue placeholder="Type" /></SelectTrigger>
                                     <SelectContent>
@@ -285,3 +285,5 @@ export function DocumentsPage() {
         </div>
     );
 }
+
+    
