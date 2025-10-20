@@ -64,7 +64,7 @@ export function SearchPage() {
                 }
             });
 
-            if (queryConstraints.length === 0) {
+            if (queryConstraints.length === 0 && !searchQuery.trim()) {
               setSearchResults([]);
               setLoading(false);
               return;
@@ -91,82 +91,75 @@ export function SearchPage() {
 
             <Card className="p-4 shadow-lg shadow-primary/10 bg-card/50 border-border/20">
               <div className="flex flex-col gap-4">
-                <div className="flex gap-4">
+                <div className="flex flex-col md:flex-row gap-4">
                   <Input
-                      placeholder="Search by keyword, tag..."
+                      placeholder="Search by keyword, tag, subject code..."
                       className="bg-background/80 flex-grow"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                      icon={<Search className="h-4 w-4 text-muted-foreground" />}
                   />
                   <Button className="w-full md:w-auto" onClick={handleSearch} disabled={loading}>
                       <Search className="mr-2 h-4 w-4" />
                       {loading ? 'Searching...' : 'Search'}
                   </Button>
                 </div>
-                <Accordion type="single" collapsible>
-                  <AccordionItem value="filters" className='border-none'>
-                    <AccordionTrigger>
-                      <Button variant="ghost">
-                        <SlidersHorizontal className="mr-2 h-4 w-4" />
-                        Advanced Filters
-                      </Button>
-                    </AccordionTrigger>
-                    <AccordionContent>
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 p-4 rounded-lg bg-background/30">
-                          <Select value={filters.documentType} onValueChange={(v) => handleFilterChange('documentType', v)}>
-                              <SelectTrigger><SelectValue placeholder="Type" /></SelectTrigger>
-                              <SelectContent>
-                                  <SelectItem value="Notes">Notes</SelectItem>
-                                  <SelectItem value="Exam Paper">Exam Paper</SelectItem>
-                                  <SelectItem value="PPT">PPT</SelectItem>
-                                  <SelectItem value="Word">Word</SelectItem>
-                              </SelectContent>
-                          </Select>
-                           <Select value={filters.course} onValueChange={(v) => handleFilterChange('course', v)}>
-                              <SelectTrigger><SelectValue placeholder="Course" /></SelectTrigger>
-                              <SelectContent>
-                                  <SelectItem value="B-Tech">B-Tech</SelectItem>
-                                  <SelectItem value="M-Tech">M-Tech</SelectItem>
-                                  <SelectItem value="MBA">MBA</SelectItem>
-                              </SelectContent>
-                          </Select>
-                          <Select value={filters.branch} onValueChange={(v) => handleFilterChange('branch', v)}>
-                              <SelectTrigger><SelectValue placeholder="Branch" /></SelectTrigger>
-                              <SelectContent>
-                                  <SelectItem value="Computer Science and Engineering">CSE</SelectItem>
-                                  <SelectItem value="Information Technology">IT</SelectItem>
-                                  <SelectItem value="Electronics and Communication Engineering">ECE</SelectItem>
-                              </SelectContent>
-                          </Select>
-                          <Select value={filters.year} onValueChange={(v) => handleFilterChange('year', v)}>
-                              <SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger>
-                              <SelectContent>
-                                  <SelectItem value="1">1</SelectItem>
-                                  <SelectItem value="2">2</SelectItem>
-                                  <SelectItem value="3">3</SelectItem>
-                                  <SelectItem value="4">4</SelectItem>
-                              </SelectContent>
-                          </Select>
-                          <Select value={filters.semester} onValueChange={(v) => handleFilterChange('semester', v)}>
-                              <SelectTrigger><SelectValue placeholder="Semester" /></SelectTrigger>
-                              <SelectContent>
-                                  <SelectItem value="1">1</SelectItem>
-                                  <SelectItem value="2">2</SelectItem>
-                              </SelectContent>
-                          </Select>
-                          <Select value={filters.regulation} onValueChange={(v) => handleFilterChange('regulation', v)}>
-                              <SelectTrigger><SelectValue placeholder="Regulation" /></SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="R23">R23</SelectItem>
-                                <SelectItem value="R25">R25</SelectItem>
-                              </SelectContent>
-                          </Select>
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
+                
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 pt-2">
+                    <Select value={filters.documentType} onValueChange={(v) => handleFilterChange('documentType', v)}>
+                        <SelectTrigger className="bg-background/80"><SelectValue placeholder="Type" /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="Notes">Notes</SelectItem>
+                            <SelectItem value="Exam Paper">Exam Paper</SelectItem>
+                            <SelectItem value="PPT">PPT</SelectItem>
+                            <SelectItem value="Word">Word</SelectItem>
+                            <SelectItem value="Lab Manual">Lab Manual</SelectItem>
+                            <SelectItem value="Assignment">Assignment</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Select value={filters.course} onValueChange={(v) => handleFilterChange('course', v)}>
+                        <SelectTrigger className="bg-background/80"><SelectValue placeholder="Course" /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="B-Tech">B-Tech</SelectItem>
+                            <SelectItem value="M-Tech">M-Tech</SelectItem>
+                            <SelectItem value="MBA">MBA</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Select value={filters.branch} onValueChange={(v) => handleFilterChange('branch', v)}>
+                        <SelectTrigger className="bg-background/80"><SelectValue placeholder="Branch" /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="Computer Science and Engineering">CSE</SelectItem>
+                            <SelectItem value="Information Technology">IT</SelectItem>
+                            <SelectItem value="Electronics and Communication Engineering">ECE</SelectItem>
+                            <SelectItem value="Electrical and Electronics Engineering">EEE</SelectItem>
+                            <SelectItem value="Mechanical Engineering">ME</SelectItem>
+                            <SelectItem value="Civil Engineering">CE</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Select value={filters.year} onValueChange={(v) => handleFilterChange('year', v)}>
+                        <SelectTrigger className="bg-background/80"><SelectValue placeholder="Year" /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="1">1st Year</SelectItem>
+                            <SelectItem value="2">2nd Year</SelectItem>
+                            <SelectItem value="3">3rd Year</SelectItem>
+                            <SelectItem value="4">4th Year</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Select value={filters.semester} onValueChange={(v) => handleFilterChange('semester', v)}>
+                        <SelectTrigger className="bg-background/80"><SelectValue placeholder="Semester" /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="1">1st Sem</SelectItem>
+                            <SelectItem value="2">2nd Sem</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Select value={filters.regulation} onValueChange={(v) => handleFilterChange('regulation', v)}>
+                        <SelectTrigger className="bg-background/80"><SelectValue placeholder="Regulation" /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="R23">R23</SelectItem>
+                          <SelectItem value="R25">R25</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
               </div>
             </Card>
 
@@ -201,7 +194,7 @@ export function SearchPage() {
                     </>
                 ) : (
                   <div className="text-center py-16">
-                    <p className="text-lg text-muted-foreground">Enter a search term and apply filters to find documents.</p>
+                    <p className="text-lg text-muted-foreground">Enter a search term or apply filters to find documents.</p>
                   </div>
                 )}
             </div>
