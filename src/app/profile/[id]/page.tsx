@@ -2,7 +2,7 @@
 'use client';
 import { AppLayout } from '@/components/app-layout';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useFirestore, useUser as useAuthUser } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { FirestoreDocument } from '@/lib/types';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
@@ -16,23 +16,29 @@ import { format } from 'date-fns';
 function useUserProfile(id: string) {
     const firestore = useFirestore();
     const userRef = doc(firestore, 'users', id);
-    const [user, loading, error] = useDocument(userRef);
-    const authUser = useAuthUser();
+    const [userSnapshot, loading, error] = useDocument(userRef);
 
     if (error) {
         console.error("Error fetching user:", error);
+        return [null, loading] as const;
     }
     
-    if (user?.exists()) {
-      // Combine Firestore data with Auth data for a complete user object
-      const firestoreData = user.data();
+    if (loading) {
+        return [null, true] as const;
+    }
+
+    if (userSnapshot?.exists()) {
+      const user = userSnapshot.data();
+      // The creationTime might be a Firestore Timestamp, so we need to convert it.
+      const creationTime = user.createdAt?.toDate ? user.createdAt.toDate() : user.createdAt;
+
       return [{ 
-        ...firestoreData, 
-        // a few auth properties might not be on the firestore object
-        displayName: authUser?.displayName || firestoreData.displayName,
-        email: authUser?.email || firestoreData.email,
-        photoURL: authUser?.photoURL,
-        metadata: authUser?.metadata,
+        ...user,
+        // Ensure photoURL is present, even if it's an empty string.
+        photoURL: user.photoURL || '',
+        metadata: {
+            creationTime: creationTime
+        }
       }, loading] as const;
     }
     
@@ -51,10 +57,28 @@ export default function ProfilePage() {
   if (userLoading) {
     return (
         <AppLayout>
-            <div className="flex flex-col items-center gap-4">
-                <Skeleton className="h-32 w-32 rounded-full" />
-                <Skeleton className="h-8 w-48" />
-                <Skeleton className="h-6 w-64" />
+            <div className="w-full max-w-4xl mx-auto flex flex-col gap-8">
+              <div className="flex flex-col sm:flex-row items-center gap-6 p-8 bg-card/50 rounded-xl">
+                  <Skeleton className="w-32 h-32 rounded-full" />
+                  <div className="text-center sm:text-left space-y-2">
+                      <Skeleton className="h-8 w-48" />
+                      <Skeleton className="h-6 w-64" />
+                  </div>
+              </div>
+              <div>
+                  <Skeleton className="h-8 w-1/3 mb-4" />
+                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                      {Array.from({ length: 3 }).map((_, i) => (
+                          <div key={i} className="flex flex-col space-y-3">
+                              <Skeleton className="h-[200px] w-full rounded-xl" />
+                              <div className="space-y-2">
+                                  <Skeleton className="h-4 w-4/5" />
+                                  <Skeleton className="h-4 w-2/5" />
+                              </div>
+                          </div>
+                      ))}
+                  </div>
+              </div>
             </div>
         </AppLayout>
     );
