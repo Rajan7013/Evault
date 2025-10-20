@@ -1,4 +1,3 @@
-
 'use client';
 import { AppLayout } from '@/components/app-layout';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -16,12 +15,10 @@ export default function ProfilePage() {
   const { id } = useParams();
   const firestore = useFirestore();
   
-  // Directly create the document and collection references
   const userRef = doc(firestore, 'users', id as string);
-  const documentsRef = collection(firestore, 'documents');
-  
   const [userSnapshot, userLoading, userError] = useDocument(userRef);
   
+  const documentsRef = collection(firestore, 'documents');
   const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id));
   const [documentsSnapshot, documentsLoading] = useCollection(userDocumentsQuery);
 
