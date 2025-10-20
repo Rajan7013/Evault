@@ -3,28 +3,32 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-
-    // Helper function to check if a user is signed in
-    function isSignedIn() {
+    
+    // Helper function to check if a user is authenticated
+    function isAuthenticated() {
       return request.auth != null;
     }
     
-    // AVATARS
-    // Match any file in the 'avatars' directory
-    match /avatars/{userId}/{fileName} {
-      // Allow anyone to read avatar images
-      allow read: if true;
-      // Allow authenticated users to write (upload/update/delete) their own avatar
-      allow write: if isSignedIn() && request.auth.uid == userId;
+    // Helper function to check if the user is the owner of the file
+    function isOwner(userId) {
+      return request.auth.uid == userId;
     }
 
-    // DOCUMENTS
-    // Match any file in the 'documents' directory
+    // Public read access for all files
+    match /{allPaths=**} {
+      allow read;
+    }
+    
+    // Allow authenticated users to upload to their own folder within 'avatars'
+    match /avatars/{userId}/{fileName} {
+      allow write: if isOwner(userId);
+    }
+
+    // Allow authenticated users to upload to their own folder within 'documents'
     match /documents/{userId}/{fileName} {
-        // Allow anyone to read document files
-        allow read: if true;
-        // Allow authenticated users to write (upload/update/delete) their own documents
-        allow write: if isSignedIn() && request.auth.uid == userId;
+      allow write: if isOwner(userId);
     }
   }
 }
+
+    

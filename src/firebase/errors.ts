@@ -29,3 +29,5 @@ export class FirestorePermissionError extends Error {
     this.public = context;
   }
 }
+
+    

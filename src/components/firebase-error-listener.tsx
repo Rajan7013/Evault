@@ -12,10 +12,19 @@ export function FirebaseErrorListener() {
   useEffect(() => {
     const handleError = (error: FirestorePermissionError) => {
       console.error("Firestore Permission Error Caught:", error.public);
+      
+      let description = `Your request to ${error.public.operation} '${error.public.path}' was denied.`;
+      
+      if (error.public.operation === 'create' || error.public.operation === 'update') {
+          description += ' Check your security rules to ensure you have write permissions.';
+      } else {
+          description += ' Check your security rules to ensure you have read permissions.';
+      }
+
       toast({
         variant: 'destructive',
         title: 'Permission Denied',
-        description: `Your request to ${error.public.operation} '${error.public.path}' was denied by security rules. Please check your rules.`,
+        description: description,
         duration: 9000,
       });
     };
@@ -29,3 +38,5 @@ export function FirebaseErrorListener() {
 
   return null;
 }
+
+    

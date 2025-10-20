@@ -36,20 +36,20 @@ export function DocumentView({ document, onLike }: DocumentViewProps) {
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const imageRef = useRef<HTMLDivElement>(null);
   const [commentText, setCommentText] = useState('');
-  const user = useUser();
+  const { data: user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
 
   const handlePostComment = () => {
-    if (!user.data || !commentText.trim() || !firestore) return;
+    if (!user || !commentText.trim() || !firestore) return;
 
     const commentsRef = collection(firestore, 'documents', document.id, 'comments');
     const newComment = {
         text: commentText,
-        userId: user.data.uid,
+        userId: user.uid,
         user: {
-          name: user.data.displayName,
-          avatarUrl: user.data.photoURL,
+          name: user.displayName,
+          avatarUrl: user.photoURL,
         },
         createdAt: serverTimestamp(),
     };
@@ -104,16 +104,16 @@ export function DocumentView({ document, onLike }: DocumentViewProps) {
   };
 
   const handleLike = () => {
-    if (!user.data || !firestore) return;
+    if (!user || !firestore) return;
     const documentRef = doc(firestore, 'documents', document.id);
     
     updateDoc(documentRef, {
       likes: increment(1)
     }).catch(e => {
-       errorEmitter.emit('permission-error', new FormDataEvent('permission-error', new FirestorePermissionError({
+       errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: documentRef.path,
           operation: 'update',
-       })));
+       }));
     });
   };
   
@@ -256,11 +256,11 @@ export function DocumentView({ document, onLike }: DocumentViewProps) {
                       )}
                   </div>
                   </ScrollArea>
-                  {user.data && <div className="mt-auto pt-4 border-t">
+                  {user && <div className="mt-auto pt-4 border-t">
                   <div className="flex gap-2">
                       <Avatar>
-                      <AvatarImage src={user.data.photoURL || ''} />
-                      <AvatarFallback>{user.data.displayName?.charAt(0)}</AvatarFallback>
+                      <AvatarImage src={user.photoURL || ''} />
+                      <AvatarFallback>{user.displayName?.charAt(0)}</AvatarFallback>
                       </Avatar>
                       <Textarea placeholder="Add a comment..." className="flex-1 bg-input text-foreground" value={commentText} onChange={(e) => setCommentText(e.target.value)} />
                   </div>
@@ -293,3 +293,5 @@ export function DocumentView({ document, onLike }: DocumentViewProps) {
     </div>
   );
 }
+
+    

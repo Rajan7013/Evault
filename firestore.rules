@@ -1,128 +1,105 @@
 /**
- * @file Firestore Security Rules
- * @description This ruleset enforces a user-ownership model for user profiles and allows public read access to documents, with owner-only write access.
+ * @fileoverview Firestore Security Rules for the application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a user-ownership model for user profiles
+ * and allows public read access to uploaded documents while restricting
+ * write access to the document's uploader.  Comments are restricted to authenticated users only, and any user can create comments on any document.
  *
  * Data Structure:
- * - /users/{userId}: Stores user profile data, accessible only to the user themselves.
- * - /documents/{documentId}: Stores uploaded documents, publicly readable but writable only by the uploader.
- * - /documents/{documentId}/comments/{commentId}: Stores comments for a specific document. Only authenticated users can create comments.
+ * - /users/{userId}: Stores user profile data, accessible only to the user.
+ * - /documents/{documentId}: Stores publicly accessible document metadata.
+ * - /documents/{documentId}/comments/{commentId}: Stores comments for a given document, created by any authenticated user.
  *
  * Key Security Decisions:
- * - User profiles are private and only accessible to the owning user.
- * - Documents are publicly readable but can only be created, updated, or deleted by the uploader.
- * - Listing users is not allowed.
+ * - Users can only read and write their own profile data.
+ * - Document metadata is publicly readable.
+ * - Only the user who uploaded a document can modify or delete it.
+ * - Any authenticated user can create comments on documents.
+ * - Listing of user documents is not permitted
  *
  * Denormalization for Authorization:
- * - Documents contain an `uploaderId` field, which is used to verify ownership for write operations. This avoids the need for additional reads to determine ownership.
+ * The `Document` entity requires the `uploaderId` field to determine ownership for write operations.
+ * This avoids needing to store a separate collection of document owners.
+ *
+ * Structural Segregation:
+ * Publicly accessible document metadata is stored in the top-level `/documents` collection,
+ * separate from any private user data.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows access to user profiles, restricted to the owning user.
+     * @description Controls access to user profile documents.
      * @path /users/{userId}
-     * @allow (get) User A can read their own profile.
-     *   - auth.uid: "userA"
-     *   - userId: "userA"
-     * @allow (create) User A can create their own profile.
-     *   - auth.uid: "userA"
-     *   - userId: "userA"
-     *   - request.resource.data.uid: "userA"
-     * @allow (update) User A can update their own profile.
-     *   - auth.uid: "userA"
-     *   - userId: "userA"
-     * @allow (delete) User A can delete their own profile.
-     *   - auth.uid: "userA"
-     *   - userId: "userA"
-     * @deny (get) User A cannot read User B's profile.
-     *   - auth.uid: "userA"
-     *   - userId: "userB"
-     * @deny (create) User A cannot create User B's profile.
-     *   - auth.uid: "userA"
-     *   - userId: "userB"
-     * @deny (update) User A cannot update User B's profile.
-     *   - auth.uid: "userA"
-     *   - userId: "userB"
-     * @deny (delete) User A cannot delete User B's profile.
-     *   - auth.uid: "userA"
-     *   - userId: "userB"
-     * @principle Enforces document ownership for writes.
+     * @allow (create) - User with ID 'user123' creates their profile.
+     *   Request: { "auth": { "uid": "user123" }, "resource": { "data": { "uid": "user123", "displayName": "Test User", "email": "test@example.com", "createdAt": "2024-01-01T00:00:00Z" } } }
+     * @allow (get, update, delete) - User with ID 'user123' reads/updates/deletes their profile.
+     *   Request: { "auth": { "uid": "user123" } }
+     * @deny (create) - User with ID 'user123' attempts to create a profile for 'user456'.
+     *   Request: { "auth": { "uid": "user123" }, "resource": { "data": { "uid": "user456", "displayName": "Test User", "email": "test@example.com", "createdAt": "2024-01-01T00:00:00Z" } } }
+     * @deny (get, update, delete) - User with ID 'user123' attempts to read/update/delete profile of 'user456'.
+     *   Request: { "auth": { "uid": "user123" } }
+     * @principle Enforces document ownership for all operations on user profiles.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow list: if false; // Listing users is not permitted
-
+      allow list: if false;
       allow create: if isOwner(userId) && request.resource.data.uid == userId;
       allow update: if isExistingOwner(userId) && request.resource.data.uid == resource.data.uid;
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Allows public read access to documents, but restricts write access to the uploader.
+     * @description Controls access to document metadata. Documents are publicly readable, but only the uploader can modify or delete them.
      * @path /documents/{documentId}
-     * @allow (get) Any user can read any document.
-     *   - auth.uid: "anyUser"
-     *   - documentId: "anyDocument"
-     * @allow (list) Any user can list documents.
-     *   - auth.uid: "anyUser"
-     * @allow (create) User A can create a document if they are the uploader.
-     *   - auth.uid: "userA"
-     *   - request.resource.data.uploaderId: "userA"
-     * @allow (update) User A can update a document if they are the uploader.
-     *   - auth.uid: "userA"
-     *   - resource.data.uploaderId: "userA"
-     * @allow (delete) User A can delete a document if they are the uploader.
-     *   - auth.uid: "userA"
-     *   - resource.data.uploaderId: "userA"
-     * @deny (create) User A cannot create a document if they are not the uploader.
-     *   - auth.uid: "userA"
-     *   - request.resource.data.uploaderId: "userB"
-     * @deny (update) User A cannot update a document if they are not the uploader.
-     *   - auth.uid: "userA"
-     *   - resource.data.uploaderId: "userB"
-     * @deny (delete) User A cannot delete a document if they are not the uploader.
-     *   - auth.uid: "userA"
-     *   - resource.data.uploaderId: "userB"
+     * @allow (get, list) - Any user can read document metadata.
+     *   Request: { "auth": null }
+     * @allow (create) - User with ID 'user123' creates a new document with 'uploaderId' set to 'user123'.
+     *   Request: { "auth": { "uid": "user123" }, "resource": { "data": { "title": "Doc", "description": "Desc", "uploaderId": "user123", "uploadDate": "2024-01-01T00:00:00Z", "fileUrl": "http://example.com/file.pdf",  "year": 2024, "semester": 1, "regulation": "R23", "course": "B.Tech", "branch": "CSE", "subject": "DS", "subjectCode": "123", "documentType": "notes", "tags": ["tag1", "tag2"] } } }
+     * @allow (update, delete) - User with ID 'user123' modifies/deletes a document where 'uploaderId' is 'user123'.
+     *   Request: { "auth": { "uid": "user123" } }
+     * @deny (create) - User with ID 'user123' attempts to create a document with 'uploaderId' set to 'user456'.
+     *   Request: { "auth": { "uid": "user123" }, "resource": { "data": { "title": "Doc", "description": "Desc", "uploaderId": "user456", "uploadDate": "2024-01-01T00:00:00Z", "fileUrl": "http://example.com/file.pdf",  "year": 2024, "semester": 1, "regulation": "R23", "course": "B.Tech", "branch": "CSE", "subject": "DS", "subjectCode": "123", "documentType": "notes", "tags": ["tag1", "tag2"] } } }
+     * @deny (update, delete) - User with ID 'user123' attempts to modify/delete a document where 'uploaderId' is 'user456'.
+     *   Request: { "auth": { "uid": "user123" } }
      * @principle Enforces document ownership for writes, allows public reads.
      */
     match /documents/{documentId} {
       allow get, list: if true;
-
       allow create: if isSignedIn() && request.resource.data.uploaderId == request.auth.uid;
-      allow update: if isSignedIn() && resource != null && resource.data.uploaderId == request.auth.uid;
-      allow delete: if isSignedIn() && resource != null && resource.data.uploaderId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.uploaderId);
+      allow delete: if isExistingOwner(resource.data.uploaderId);
     }
 
-     /**
-      * @description Allows authenticated users to create comments on a document.
-      * @path /documents/{documentId}/comments/{commentId}
-      * @allow (create) User A can create a comment.
-      *   - auth.uid: "userA"
-      * @deny (create) Anonymous user cannot create a comment.
-      *   - auth.uid: null
-      * @principle Requires authentication to create comments.
-      */
+    /**
+     * @description Controls access to comments on documents. Any authenticated user can create comments.
+     * @path /documents/{documentId}/comments/{commentId}
+     * @allow (create) - User with ID 'user123' creates a comment on a document.
+     *   Request: { "auth": { "uid": "user123" }, "resource": { "data": { "text": "Great doc!", "userId": "user123", "createdAt": "2024-01-01T00:00:00Z" } } }
+     * @allow (get, list) - Any user can read comments.
+     *   Request: { "auth": null }
+     * @deny (update, delete) - No update/delete allowed on comment once created.
+     *   Request: { "auth": { "uid": "user123" } }
+     * @principle Allows any authenticated user to create comments; no updates or deletes allowed.
+     */
     match /documents/{documentId}/comments/{commentId} {
       allow get, list: if true;
-      allow create: if isSignedIn();
-      allow update: if false;
-      allow delete: if false;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
     }
   }
 
-  // Helper function to determine if the user is signed in.
   function isSignedIn() {
     return request.auth != null;
   }
 
-  // Helper function to determine if the user is the owner of the resource.
   function isOwner(userId) {
     return request.auth.uid == userId;
   }
 
-    // Helper function to determine if the user is the owner of the resource and the resource exists.
   function isExistingOwner(userId) {
-    return isOwner(userId) && resource != null;
+      return isSignedIn() && isOwner(userId) && resource != null;
   }
 }

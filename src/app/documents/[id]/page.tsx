@@ -68,6 +68,20 @@ export default function DocumentPage() {
   }
 
   if (error || !documentSnapshot || !documentSnapshot.exists()) {
+    // If the error is a permission error, we can show a specific message
+    if (error?.code === 'permission-denied') {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: documentRef.path,
+        operation: 'get',
+      }));
+      // Render a fallback or a more graceful error UI instead of just notFound()
+      return (
+          <div className="p-8 text-center">
+              <h1 className="text-2xl font-bold text-destructive">Access Denied</h1>
+              <p className="text-muted-foreground">You do not have permission to view this document.</p>
+          </div>
+      );
+    }
     notFound();
   }
 
@@ -90,3 +104,5 @@ export default function DocumentPage() {
     </div>
   );
 }
+
+    

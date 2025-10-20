@@ -5,3 +5,5 @@ import { EventEmitter } from 'events';
 // from anywhere in the application. It is used to decouple error sources
 // from error handling UI.
 export const errorEmitter = new EventEmitter();
+
+    
