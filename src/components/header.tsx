@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -17,7 +18,6 @@ import {
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
   Sheet,
   SheetContent,
@@ -25,13 +25,16 @@ import {
 } from '@/components/ui/sheet';
 import { UserNav } from '@/components/user-nav';
 import { cn } from '@/lib/utils';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { Input } from './ui/input';
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [isDark, setIsDark] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
   const pathname = usePathname();
+  const router = useRouter();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -45,9 +48,7 @@ export function Header() {
     window.addEventListener('online', handleOnlineStatus);
     window.addEventListener('offline', handleOnlineStatus);
 
-    // Initial check
     handleOnlineStatus();
-    // Set initial theme based on system preference or saved state
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     setIsDark(document.documentElement.classList.contains('dark') || prefersDark);
 
@@ -59,6 +60,12 @@ export function Header() {
     };
   }, []);
 
+  const handleSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && searchQuery.trim()) {
+      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+    }
+  };
+
   const toggleTheme = () => {
     document.documentElement.classList.toggle('dark');
     setIsDark(!isDark);
@@ -66,8 +73,8 @@ export function Header() {
 
   const navLinks = [
     { href: '/', label: 'Home', icon: Home },
-    { href: '/search', label: 'Search', icon: Search },
     { href: '/documents', label: 'Documents', icon: FileText },
+    { href: '/search', label: 'Search', icon: Search },
     { href: '/downloads', label: 'Downloads', icon: Download },
   ];
 
@@ -105,11 +112,14 @@ export function Header() {
       {/* Actions & User Section */}
       <div className="flex w-full flex-1 items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
         <div className="ml-auto flex-1 sm:flex-initial relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
+           <Input
             type="search"
             placeholder="Quick search..."
             className="w-full appearance-none bg-background/80 pl-10 shadow-none md:w-56 lg:w-64 rounded-full transition-all duration-300 focus:w-72 lg:focus:w-80 focus:ring-2 focus:ring-accent"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={handleSearch}
+            icon={<Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />}
           />
         </div>
         <Button asChild className="hidden md:flex bg-secondary hover:bg-secondary/80 text-secondary-foreground shadow-md hover:shadow-lg hover:shadow-secondary/30">
