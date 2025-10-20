@@ -1,16 +1,17 @@
+
 'use client';
 import { AppLayout } from '@/components/app-layout';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useFirestore } from '@/firebase';
 import { type FirestoreDocument } from '@/lib/types';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { collection, query, where, doc, Timestamp } from 'firebase/firestore';
 import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
 import { notFound, useParams } from 'next/navigation';
 import { DocumentCard } from '@/components/document-card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Mail, Calendar } from 'lucide-react';
+import { Mail, Calendar, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
-import type { Timestamp } from 'firebase/firestore';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function ProfilePage() {
   const { id } = useParams();
@@ -23,6 +24,9 @@ export default function ProfilePage() {
   const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id));
   const [documentsSnapshot, documentsLoading, documentsError] = useCollection(userDocumentsQuery);
 
+  // --- Start of Render Logic ---
+
+  // 1. Handle Loading State
   if (userLoading || documentsLoading) {
     return (
       <AppLayout>
@@ -53,16 +57,41 @@ export default function ProfilePage() {
     );
   }
 
-  if (userError || !userSnapshot || !userSnapshot.exists()) {
+  // 2. Handle Error States
+  if (userError || documentsError) {
+     return (
+      <AppLayout>
+        <div className="w-full max-w-4xl mx-auto">
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>Error Fetching Data</AlertTitle>
+            <AlertDescription>
+              <p>There was an error loading the profile data. This can happen if the database queries are misconfigured or if there are issues with security rules.</p>
+              <p className="mt-2 font-mono text-xs">
+                <strong>User Error:</strong> {userError?.message || 'None'}
+                <br />
+                <strong>Documents Error:</strong> {documentsError?.message || 'None'}
+              </p>
+            </AlertDescription>
+          </Alert>
+        </div>
+      </AppLayout>
+    );
+  }
+  
+  // 3. Handle Not Found State
+  if (!userSnapshot || !userSnapshot.exists()) {
     notFound();
   }
 
+  // 4. Render Content
   const user = userSnapshot.data();
-  // Safely convert Firestore Timestamp to Date object.
-  // The 'createdAt' field from Firestore is a Timestamp object with a toDate() method.
-  const creationTime = user?.createdAt && typeof (user.createdAt as Timestamp).toDate === 'function' 
-    ? (user.createdAt as Timestamp).toDate() 
-    : null;
+  
+  // Safely get the creation date
+  let creationTime: Date | null = null;
+  if (user.createdAt && typeof (user.createdAt as Timestamp).toDate === 'function') {
+    creationTime = (user.createdAt as Timestamp).toDate();
+  }
 
   return (
     <AppLayout>
@@ -91,7 +120,6 @@ export default function ProfilePage() {
 
         <div>
             <h2 className="font-headline text-2xl font-bold text-foreground mb-4">Uploaded Documents</h2>
-            {documentsError && <p className="text-destructive">Error loading documents. This may be due to missing database indexes.</p>}
             {documentsSnapshot && documentsSnapshot.docs.length > 0 ? (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                     {documentsSnapshot.docs.map(doc => (
