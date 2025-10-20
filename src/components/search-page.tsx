@@ -154,17 +154,17 @@ export function SearchPage() {
                     <Select value={filters.year} onValueChange={(v) => handleFilterChange('year', v)}>
                         <SelectTrigger className="bg-background/80"><SelectValue placeholder="Year" /></SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="1">1</SelectItem>
-                            <SelectItem value="2">2</SelectItem>
-                            <SelectItem value="3">3</SelectItem>
-                            <SelectItem value="4">4</SelectItem>
+                            <SelectItem value="1">1st Year</SelectItem>
+                            <SelectItem value="2">2nd Year</SelectItem>
+                            <SelectItem value="3">3rd Year</SelectItem>
+                            <SelectItem value="4">4th Year</SelectItem>
                         </SelectContent>
                     </Select>
                     <Select value={filters.semester} onValueChange={(v) => handleFilterChange('semester', v)}>
                         <SelectTrigger className="bg-background/80"><SelectValue placeholder="Semester" /></SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="1">1</SelectItem>
-                            <SelectItem value="2">2</SelectItem>
+                            <SelectItem value="1">1st Sem</SelectItem>
+                            <SelectItem value="2">2nd Sem</SelectItem>
                         </SelectContent>
                     </Select>
                     <Select value={filters.regulation} onValueChange={(v) => handleFilterChange('regulation', v)}>
@@ -229,4 +229,5 @@ export function SearchPage() {
     );
 }
 
+    
     
