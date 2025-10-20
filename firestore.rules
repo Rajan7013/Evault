@@ -1,35 +1,36 @@
 /**
  * @file Firestore Security Rules
- * @core_philosophy This ruleset enforces a user-ownership model for user profiles and documents. Users can only read and write their own profile data. Documents are publicly readable but only writable by their uploader. Comments on documents can be created by any signed-in user and cannot be edited or deleted.
- * @data_structure
- * - `/users/{userId}`: Stores user profile information, accessible only to the user themselves.
- * - `/documents/{documentId}`: Stores document metadata, publicly readable, writable only by the document uploader.
- * - `/documents/{documentId}/comments/{commentId}`: Stores comments related to a document. Any signed-in user can create comments.
- * @key_security_decisions
- * - Users can only access their own profile data.
- * - Documents are publicly readable to facilitate discovery, but only the uploader can modify or delete them.
- * - Comments are publicly createable by signed-in users to encourage discussion. Update and delete are disallowed to simplify moderation.
- * - Listing of users is not allowed.
- * @denormalization_for_authorization
- * - Documents store the `uploaderId` to avoid requiring a `get()` call to the `/users/{userId}` document for authorization.
- * @structural_segregation Public documents are stored in a top-level collection (`/documents`) while private user data is stored under `/users/{userId}`.
+ * @description This ruleset enforces a user-ownership model for user profiles and a public-read, owner-write model for documents.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores public profile information for each user, accessible only by the user themselves.
+ * - /documents/{documentId}: Stores uploaded documents, publicly readable but writable only by the uploader.
+ * - /documents/{documentId}/comments/{commentId}: Stores comments for a specific document, writable only by the commenter.
+ *
+ * Key Security Decisions:
+ * - Users can only read and write their own profile data.
+ * - Documents are publicly readable, but only the uploader can modify or delete them.
+ * - Users can create comments on documents, but only modify or delete their own comments.
+ * - Listing of user profiles is disallowed for privacy.
+ *
+ * Denormalization for Authorization:
+ * - Documents require an `uploaderId` field to quickly determine ownership.
+ *
+ * Structural Segregation:
+ * - Public document data is stored in the top-level `/documents` collection, separate from private user data.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Enforces access control for user profiles.
+     * @description Controls access to user profile documents.
      * @path /users/{userId}
-     * @allow (create) Authenticated user can create their own profile.
-     * @allow (get) Authenticated user can read their own profile.
-     * @allow (update) Authenticated user can update their own profile.
-     * @allow (delete) Authenticated user can delete their own profile.
-     * @deny (create) Authenticated user cannot create a profile for another user.
-     * @deny (get) Authenticated user cannot read another user's profile.
-     * @deny (update) Authenticated user cannot update another user's profile.
-     * @deny (delete) Authenticated user cannot delete another user's profile.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) User with uid 'user_abc' can create their profile.
+     * @allow (get, update, delete) User with uid 'user_abc' can read, update, and delete their profile.
+     * @deny (create, get, update, delete) User with uid 'user_xyz' cannot access profile 'user_abc'.
+     * @deny (list) Listing user profiles is not allowed.
+     * @principle Enforces document ownership for user profiles; only the owner can read/write.
      */
     match /users/{userId} {
       function isSignedIn() {
@@ -40,62 +41,73 @@ service cloud.firestore {
         return request.auth.uid == userId;
       }
 
-      allow get: if isSignedIn() && isOwner(userId);
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isOwner(userId);
-      allow delete: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.uid == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.uid == resource.data.uid;
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Enforces access control for documents. Documents are publicly readable, but only the uploader can modify or delete them.
+     * @description Controls access to documents, allowing public read access but restricting writes to the uploader.
      * @path /documents/{documentId}
-     * @allow (get) Any user can read a document.
-     * @allow (list) Any user can list documents.
-     * @allow (create) Authenticated user can create a document with their uploaderId.
-     * @allow (update) Only the uploader can update the document.
-     * @allow (delete) Only the uploader can delete the document.
-     * @deny (create) Authenticated user cannot create a document with another user's uploaderId.
-     * @deny (update) A user cannot update a document they did not upload.
-     * @deny (delete) A user cannot delete a document they did not upload.
-     * @principle Documents are publicly readable with owner-only writes.
+     * @allow (get, list) Any user can read (get) or list documents.
+     * @allow (create) User with uid 'user_abc' can create a document with uploaderId 'user_abc'.
+     * @allow (update, delete) User with uid 'user_abc' can update/delete document they uploaded (uploaderId is 'user_abc').
+     * @deny (create) User with uid 'user_xyz' cannot create a document with uploaderId 'user_abc'.
+     * @deny (update, delete) User with uid 'user_xyz' cannot update/delete document uploaded by 'user_abc'.
+     * @principle Allows public read access to documents but enforces ownership for write operations.
      */
     match /documents/{documentId} {
       function isSignedIn() {
         return request.auth != null;
       }
 
-      function isOwner() {
-        return request.auth.uid == resource.data.uploaderId;
+      function isOwner(uploaderId) {
+        return request.auth.uid == uploaderId;
       }
 
-      allow get: if true;
-      allow list: if true;
-      allow create: if isSignedIn() && request.resource.data.uploaderId == request.auth.uid;
-      allow update: if isSignedIn() && isOwner();
-      allow delete: if isSignedIn() && isOwner();
+      function isExistingOwner(uploaderId) {
+        return isOwner(uploaderId) && resource != null;
+      }
+
+      allow get, list: if true;
+      allow create: if isSignedIn() && isOwner(request.resource.data.uploaderId);
+      allow update: if isExistingOwner(resource.data.uploaderId);
+      allow delete: if isExistingOwner(resource.data.uploaderId);
     }
 
     /**
-     * @description Enforces access control for comments on documents. Any signed-in user can create comments. Update and delete are disallowed.
+     * @description Controls access to comments on documents, allowing creation and restricting modifications to the commenter.
      * @path /documents/{documentId}/comments/{commentId}
-     * @allow (create) Any signed-in user can create a comment.
-     * @deny (get) No one is allowed to get a specific comment
-     * @deny (list) No one is allowed to list comments
-     * @deny (update) No one is allowed to update a comment.
-     * @deny (delete) No one is allowed to delete a comment.
-     * @principle Publicly createable comments with no updates or deletes.
+     * @allow (create) User with uid 'user_abc' can create a comment on a document.
+     * @allow (get, list) Any user can read (get, list) comments on a document.
+     * @allow (update, delete) User with uid 'user_abc' can update/delete comment they created.
+     * @deny (create) User not signed in cannot create comment.
+     * @deny (update, delete) User with uid 'user_xyz' cannot update/delete comment created by user_abc.
+     * @principle Allows any user to read comments, but enforces ownership for modification and deletion.
      */
     match /documents/{documentId}/comments/{commentId} {
       function isSignedIn() {
         return request.auth != null;
       }
 
-      allow get: if false;
-      allow list: if false;
-      allow create: if isSignedIn();
-      allow update: if false;
-      allow delete: if false;
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.userId);
+      allow delete: if isExistingOwner(resource.data.userId);
     }
   }
 }

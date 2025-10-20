@@ -3,18 +3,24 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow users to upload documents to a path corresponding to their user ID.
-    // The path on the client is `documents/${user.uid}/${filename}`.
-    // The {userId} wildcard captures the user's UID from the path.
-    match /documents/{userId}/{allPaths=**} {
-      // Allow write (create, update, delete) only if the authenticated user's UID
-      // matches the {userId} in the path. This ensures users can only upload
-      // files to their own designated folder.
-      allow write: if request.auth != null && request.auth.uid == userId;
+    // Helper function to check if the user is signed in
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
-      // Allow anyone to read the files. This is necessary for other users
-      // to be able to view/download the documents.
-      allow read;
+    // Avatars: Allow users to read/write their own avatar
+    // Public read is allowed for displaying user profiles
+    match /avatars/{userId}/{fileName} {
+      allow read: if true;
+      allow write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Documents: Allow authenticated users to upload documents.
+    // Files must be under 5MB.
+    // Public read is allowed so anyone can view/download the files.
+    match /documents/{userId}/{fileName} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.auth.uid == userId && request.resource.size < 5 * 1024 * 1024;
     }
   }
 }

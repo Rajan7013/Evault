@@ -78,7 +78,8 @@
         "branch",
         "subject",
         "subjectCode",
-        "documentType"
+        "documentType",
+        "tags"
       ]
     },
     "Comment": {
@@ -119,5 +120,3 @@
     }
   }
 }
-
-    
