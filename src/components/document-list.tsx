@@ -1,3 +1,4 @@
+
 'use client';
 
 import { DocumentCard } from './document-card';
@@ -17,11 +18,9 @@ export function DocumentList() {
   const firestore = useFirestore();
 
   const documentsRef = collection(firestore, 'documents');
-  const allQuery = query(documentsRef, orderBy('uploadDate', 'desc'));
   const recentQuery = query(documentsRef, orderBy('uploadDate', 'desc'), limit(8));
   const popularQuery = query(documentsRef, orderBy('downloads', 'desc'), limit(8));
 
-  const [allDocuments, allLoading] = useCollection(allQuery);
   const [recentDocuments, recentLoading] = useCollection(recentQuery);
   const [popularDocuments, popularLoading] = useCollection(popularQuery);
 
@@ -56,17 +55,13 @@ export function DocumentList() {
   };
   
   return (
-    <Tabs defaultValue="all">
+    <Tabs defaultValue="recent">
         <div className="flex items-center">
             <TabsList>
-            <TabsTrigger value="all">All</TabsTrigger>
             <TabsTrigger value="recent">Recent</TabsTrigger>
             <TabsTrigger value="popular">Popular</TabsTrigger>
             </TabsList>
         </div>
-        <TabsContent value="all">
-            <DocumentGrid documents={allDocuments?.docs} loading={allLoading} count={allDocuments?.docs.length || 4} />
-        </TabsContent>
         <TabsContent value="recent">
             <DocumentGrid documents={recentDocuments?.docs} loading={recentLoading} />
         </TabsContent>
