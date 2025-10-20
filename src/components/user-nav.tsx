@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -16,12 +17,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuth, useUser } from '@/firebase';
-import { LifeBuoy, LogOut, Settings, User as UserIcon } from 'lucide-react';
+import { LifeBuoy, LogOut, Settings, User as UserIcon, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 export function UserNav() {
-  const user = useUser();
+  const { data: user, loading } = useUser();
   const auth = useAuth();
   const router = useRouter();
 
@@ -32,6 +33,14 @@ export function UserNav() {
     }
   };
 
+  if (loading) {
+    return (
+        <div className="flex items-center justify-center h-9 w-9">
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        </div>
+    );
+  }
+
   if (!user) {
     return (
       <Button asChild>
@@ -40,7 +49,7 @@ export function UserNav() {
     );
   }
 
-  const userInitial = user.displayName ? user.displayName.charAt(0).toUpperCase() : '?';
+  const userInitial = user.displayName ? user.displayName.charAt(0).toUpperCase() : '';
   const photoURL = user.photoURL || '';
 
   return (
@@ -68,12 +77,6 @@ export function UserNav() {
             <Link href="/profile">
               <UserIcon className="mr-2" />
               <span>My Profile</span>
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href={`/profile/${user.uid}`}>
-              <UserIcon className="mr-2" />
-              <span>Public Profile</span>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
