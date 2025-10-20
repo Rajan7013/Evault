@@ -23,8 +23,7 @@ export default function ProfilePage() {
   const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id));
   const [documentsSnapshot, documentsLoading, documentsError] = useCollection(userDocumentsQuery);
 
-
-  if (userLoading) {
+  if (userLoading || documentsLoading) {
     return (
       <AppLayout>
         <div className="w-full max-w-4xl mx-auto flex flex-col gap-8">
@@ -59,7 +58,9 @@ export default function ProfilePage() {
   }
 
   const user = userSnapshot.data();
-  const creationTime = user.createdAt?.toDate ? user.createdAt.toDate() : null;
+  // Safely convert Firestore Timestamp to Date object.
+  // user.createdAt is a Firestore Timestamp, which has a toDate() method.
+  const creationTime = user.createdAt ? user.createdAt.toDate() : null;
 
   return (
     <AppLayout>
@@ -88,32 +89,17 @@ export default function ProfilePage() {
 
         <div>
             <h2 className="font-headline text-2xl font-bold text-foreground mb-4">Uploaded Documents</h2>
-            {documentsLoading && (
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className="flex flex-col space-y-3">
-                        <Skeleton className="h-[200px] w-full rounded-xl" />
-                        <div className="space-y-2">
-                            <Skeleton className="h-4 w-4/5" />
-                            <Skeleton className="h-4 w-2/5" />
-                        </div>
-                        </div>
-                    ))}
-                </div>
-            )}
             {documentsError && <p className="text-destructive">Error loading documents. This may be due to missing database indexes.</p>}
-            {!documentsLoading && !documentsError && documentsSnapshot && documentsSnapshot.docs.length > 0 ? (
+            {documentsSnapshot && documentsSnapshot.docs.length > 0 ? (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                     {documentsSnapshot.docs.map(doc => (
                         <DocumentCard key={doc.id} document={{ ...doc.data(), id: doc.id } as FirestoreDocument & { id: string }} />
                     ))}
                 </div>
             ) : (
-                !documentsLoading && !documentsError && (
-                    <div className="text-center py-16 bg-card/50 rounded-lg border-2 border-dashed border-border">
-                        <p className="text-lg text-muted-foreground">No documents uploaded yet.</p>
-                    </div>
-                )
+                <div className="text-center py-16 bg-card/50 rounded-lg border-2 border-dashed border-border">
+                    <p className="text-lg text-muted-foreground">No documents uploaded yet.</p>
+                </div>
             )}
         </div>
       </div>
