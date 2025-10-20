@@ -136,12 +136,11 @@ export function UploadForm() {
              errorEmitter.emit('permission-error', new FirestorePermissionError({
                 path: storagePath,
                 operation: 'create',
-            }));
+             }));
         },
-        async () => {
+        () => {
             setUploadStatus('processing');
-            try {
-                const fileUrl = await getDownloadURL(uploadTask.snapshot.ref);
+            getDownloadURL(uploadTask.snapshot.ref).then(async (fileUrl) => {
                 const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/F0F4F7/72BCD4/png?text=${values.documentType}`;
 
                 const generatedTags = [
@@ -178,7 +177,15 @@ export function UploadForm() {
                 delete docData.file;
 
                 const docCollection = collection(firestore, 'documents');
-                const docRef = await addDoc(docCollection, docData)
+                addDoc(docCollection, docData)
+                  .then((docRef) => {
+                    setUploadStatus('success');
+                    toast({
+                        title: 'Success!',
+                        description: 'Your document has been uploaded.',
+                    });
+                    router.push(`/documents/${docRef.id}`);
+                  })
                   .catch((dbError) => {
                     setUploadStatus('error');
                      errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -186,26 +193,15 @@ export function UploadForm() {
                         operation: 'create',
                         requestResourceData: docData,
                     }));
-                    throw dbError;
                   });
-                
-                setUploadStatus('success');
-                toast({
-                    title: 'Success!',
-                    description: 'Your document has been uploaded.',
-                });
-                router.push(`/documents/${docRef.id}`);
 
-            } catch (innerError) {
-                if (uploadStatus !== 'error') {
-                  setUploadStatus('error');
-                  toast({
-                      variant: 'destructive',
-                      title: 'Processing Failed',
-                      description: 'An error occurred while saving document data. Check permissions.',
-                  });
-                }
-            }
+            }).catch(urlError => {
+                setUploadStatus('error');
+                errorEmitter.emit('permission-error', new FirestorePermissionError({
+                    path: storagePath,
+                    operation: 'get',
+                }));
+            });
         }
     );
   }
@@ -420,5 +416,3 @@ export function UploadForm() {
     </Card>
   );
 }
-
-    

@@ -1,16 +1,16 @@
 'use client';
 import { AppLayout } from '@/components/app-layout';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useDoc, useCollection } from '@/firebase';
 import { type FirestoreDocument } from '@/lib/types';
 import { collection, query, where, doc, Timestamp } from 'firebase/firestore';
-import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
 import { notFound, useParams } from 'next/navigation';
 import { DocumentCard } from '@/components/document-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Mail, Calendar, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useMemo } from 'react';
 
 export default function PublicProfilePage() {
   const { id } = useParams();
@@ -18,12 +18,15 @@ export default function PublicProfilePage() {
 
   // --- Start of Data Fetching ---
 
-  const userRef = doc(firestore, 'users', id as string);
-  const [userSnapshot, userLoading, userError] = useDocument(userRef);
+  const userRef = useMemo(() => firestore ? doc(firestore, 'users', id as string) : null, [firestore, id]);
+  const documentsQuery = useMemo(() => {
+    if (!firestore) return null;
+    const documentsRef = collection(firestore, 'documents');
+    return query(documentsRef, where('uploaderId', '==', id as string));
+  }, [firestore, id]);
 
-  const documentsRef = collection(firestore, 'documents');
-  const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id as string));
-  const [documentsSnapshot, documentsLoading, documentsError] = useCollection(userDocumentsQuery);
+  const { data: userSnapshot, loading: userLoading, error: userError } = useDoc(userRef);
+  const { data: documentsSnapshot, loading: documentsLoading, error: documentsError } = useCollection(documentsQuery);
 
 
   // --- Start of Render Logic ---
@@ -61,6 +64,7 @@ export default function PublicProfilePage() {
   
   // 2. Handle Not Found or Error State for the User
   if (userError || !userSnapshot?.exists()) {
+    // Note: The useDoc hook will emit a permission error if that's the cause
     return notFound();
   }
 
@@ -108,15 +112,14 @@ export default function PublicProfilePage() {
                     <AlertTriangle className="h-4 w-4" />
                     <AlertTitle>Could Not Load Documents</AlertTitle>
                     <AlertDescription>
-                        There was an error fetching this user's documents. This might be due to a misconfigured database query.
-                        <p className="mt-2 font-mono text-xs">{documentsError.message}</p>
+                        There was an error fetching this user's documents. This might be due to a misconfigured database query or permissions.
                     </AlertDescription>
                 </Alert>
             )}
 
-            {!documentsError && documentsSnapshot && documentsSnapshot.docs.length > 0 ? (
+            {!documentsError && documentsSnapshot && documentsSnapshot.length > 0 ? (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {documentsSnapshot.docs.map(doc => (
+                    {documentsSnapshot.map(doc => (
                         <DocumentCard key={doc.id} document={{ ...doc.data(), id: doc.id } as FirestoreDocument & { id: string }} />
                     ))}
                 </div>

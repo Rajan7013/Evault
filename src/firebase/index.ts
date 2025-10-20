@@ -34,6 +34,5 @@ export function initializeFirebase() {
 
 export * from './provider';
 export * from './auth/use-user';
-// Note: We are now using react-firebase-hooks, so we don't need these custom hooks anymore.
-// export * from './firestore/use-doc';
-// export * from './firestore/use-collection';
+export * from './firestore/use-doc';
+export * from './firestore/use-collection';

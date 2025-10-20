@@ -1,34 +1,27 @@
-
 rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    
-    // Helper function to check if a user is authenticated
+
+    // Helper function to check if the user is authenticated
     function isAuthenticated() {
       return request.auth != null;
     }
-    
-    // Helper function to check if the user is the owner of the file
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
 
-    // Public read access for all files
-    match /{allPaths=**} {
-      allow read;
-    }
-    
-    // Allow authenticated users to upload to their own folder within 'avatars'
+    // Rules for user avatars
     match /avatars/{userId}/{fileName} {
-      allow write: if isOwner(userId);
+      // Anyone can read avatars
+      allow read: if true;
+      // Only the authenticated user can upload their own avatar
+      allow write: if isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Allow authenticated users to upload to their own folder within 'documents'
+    // Rules for documents
     match /documents/{userId}/{fileName} {
-      allow write: if isOwner(userId);
+      // Anyone can read documents
+      allow read: if true;
+      // Only the authenticated user can upload their own documents
+      allow write: if isAuthenticated() && request.auth.uid == userId;
     }
   }
 }
-
-    

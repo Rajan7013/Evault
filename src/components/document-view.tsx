@@ -26,10 +26,9 @@ import { FirestorePermissionError } from '@/firebase/errors';
 
 interface DocumentViewProps {
   document: Document & { comments: (CommentType & {id: string})[] };
-  onLike: () => void;
 }
 
-export function DocumentView({ document, onLike }: DocumentViewProps) {
+export function DocumentView({ document }: DocumentViewProps) {
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -113,6 +112,7 @@ export function DocumentView({ document, onLike }: DocumentViewProps) {
        errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: documentRef.path,
           operation: 'update',
+          requestResourceData: { likes: 'increment' }
        }));
     });
   };
@@ -243,7 +243,7 @@ export function DocumentView({ document, onLike }: DocumentViewProps) {
                           <div className="flex-1">
                               <div className="flex items-center gap-2">
                               <p className="font-semibold text-foreground">{comment.user.name}</p>
-                              {comment.createdAt && <p className="text-xs text-muted-foreground">
+                              {comment.createdAt?.toDate && <p className="text-xs text-muted-foreground">
                                   {format(new Date(comment.createdAt.toDate()), 'MMM d, yyyy')}
                               </p>}
                               </div>
@@ -293,5 +293,3 @@ export function DocumentView({ document, onLike }: DocumentViewProps) {
     </div>
   );
 }
-
-    

@@ -7,13 +7,12 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { Card } from './ui/card';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, getDocs, QueryConstraint, orderBy, limit } from 'firebase/firestore';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Skeleton } from './ui/skeleton';
 import { FirestoreDocument } from '@/lib/types';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
-import { useCollection } from 'react-firebase-hooks/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
 
@@ -44,12 +43,12 @@ export function DocumentsPage() {
         subjectCode: '',
     });
     
-    const documentsRef = collection(firestore, 'documents');
-    const recentQuery = query(documentsRef, orderBy('uploadDate', 'desc'), limit(20));
-    const popularQuery = query(documentsRef, orderBy('downloads', 'desc'), limit(20));
+    const documentsRef = useMemo(() => firestore ? collection(firestore, 'documents') : null, [firestore]);
+    const recentQuery = useMemo(() => documentsRef ? query(documentsRef, orderBy('uploadDate', 'desc'), limit(20)) : null, [documentsRef]);
+    const popularQuery = useMemo(() => documentsRef ? query(documentsRef, orderBy('downloads', 'desc'), limit(20)) : null, [documentsRef]);
 
-    const [recentDocuments, recentLoading] = useCollection(recentQuery);
-    const [popularDocuments, popularLoading] = useCollection(popularQuery);
+    const { data: recentDocuments, loading: recentLoading } = useCollection(recentQuery);
+    const { data: popularDocuments, loading: popularLoading } = useCollection(popularQuery);
 
     const handleFilterChange = (filterName: keyof Filters, value: string) => {
         setFilters(prev => ({ ...prev, [filterName]: value }));
@@ -60,6 +59,7 @@ export function DocumentsPage() {
     }
 
     const handleSearch = async () => {
+        if (!firestore) return;
         if (!isFilterActive()) {
             setSearchResults(null);
             return;
@@ -85,7 +85,7 @@ export function DocumentsPage() {
                 }
             });
 
-            const q = query(documentsRef, ...queryConstraints, orderBy('uploadDate', 'desc'));
+            const q = query(collection(firestore, 'documents'), ...queryConstraints, orderBy('uploadDate', 'desc'));
             const querySnapshot = await getDocs(q);
             const results = querySnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as FirestoreDocument & { id: string }));
             setSearchResults(results);
@@ -106,7 +106,7 @@ export function DocumentsPage() {
         setSearchResults(null);
     }
     
-    const DocumentGrid = ({ documents, loading: gridLoading, count = 8 }: { documents: any[] | undefined, loading: boolean, count?: number }) => {
+    const DocumentGrid = ({ documents, loading: gridLoading, count = 8 }: { documents: any[] | undefined | null, loading: boolean, count?: number }) => {
         if (loading || gridLoading) {
             return (
                 <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3 xl:grid-cols-4 mt-6">
@@ -275,10 +275,10 @@ export function DocumentsPage() {
                         </TabsList>
                     </div>
                     <TabsContent value="recent">
-                        <DocumentGrid documents={recentDocuments?.docs} loading={recentLoading} count={8} />
+                        <DocumentGrid documents={recentDocuments} loading={recentLoading} count={8} />
                     </TabsContent>
                     <TabsContent value="popular">
-                        <DocumentGrid documents={popularDocuments?.docs} loading={popularLoading} count={8} />
+                        <DocumentGrid documents={popularDocuments} loading={popularLoading} count={8} />
                     </TabsContent>
                 </Tabs>
             )}
