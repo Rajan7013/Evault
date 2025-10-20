@@ -135,55 +135,48 @@ export function UploadForm() {
       }, 
       () => {
         setUploadStatus('processing');
-        getDownloadURL(uploadTask.snapshot.ref).then(async (fileUrl) => {
-          const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/1A1A2E/EAEAEA/png?text=${values.documentType}`;
-          
-          const docData = {
-            ...values,
-            tags: [...tags, values.subject.toLowerCase(), values.course.toLowerCase(), values.branch.toLowerCase(), values.documentType.toLowerCase()],
-            fileUrl,
-            thumbnailUrl,
-            thumbnailHint: "document placeholder",
-            uploadDate: serverTimestamp(),
-            uploaderId: user.uid,
-            uploader: {
-              name: user.displayName,
-              avatarUrl: user.photoURL,
-            },
-            views: 0,
-            downloads: 0,
-            likes: 0,
-          };
-          // @ts-ignore
-          delete docData.file;
+        getDownloadURL(uploadTask.snapshot.ref)
+          .then((fileUrl) => {
+            const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/1A1A2E/EAEAEA/png?text=${values.documentType}`;
+            
+            const docData = {
+              ...values,
+              tags: [...tags, values.subject.toLowerCase(), values.course.toLowerCase(), values.branch.toLowerCase(), values.documentType.toLowerCase()],
+              fileUrl,
+              thumbnailUrl,
+              thumbnailHint: "document placeholder",
+              uploadDate: serverTimestamp(),
+              uploaderId: user.uid,
+              uploader: {
+                name: user.displayName,
+                avatarUrl: user.photoURL,
+              },
+              views: 0,
+              downloads: 0,
+              likes: 0,
+            };
+            // @ts-ignore
+            delete docData.file;
 
-          addDoc(collection(firestore, 'documents'), docData)
-            .then((docRef) => {
-              setUploadStatus('success');
-              toast({
-                  title: 'Success!',
-                  description: 'Your document has been uploaded.',
-              });
-              router.push(`/documents/${docRef.id}`);
-            })
-            .catch((error: any) => {
-              console.error("Firestore write failed: ", error);
-              setUploadStatus('error');
-              toast({
-                  variant: 'destructive',
-                  title: 'Database Error',
-                  description: `Could not save document: ${error.message}`,
-              });
+            return addDoc(collection(firestore, 'documents'), docData);
+          })
+          .then((docRef) => {
+            setUploadStatus('success');
+            toast({
+                title: 'Success!',
+                description: 'Your document has been uploaded.',
             });
-        }).catch((error: any) => {
-            console.error("Get Download URL failed: ", error);
+            router.push(`/documents/${docRef.id}`);
+          })
+          .catch((error: any) => {
+            console.error("Error during upload finalization: ", error);
             setUploadStatus('error');
             toast({
                 variant: 'destructive',
-                title: 'Processing Failed',
-                description: `Could not get file URL: ${error.message}`,
+                title: 'Processing Error',
+                description: `Could not save document to database: ${error.message}`,
             });
-        });
+          });
       }
     );
   }
@@ -398,5 +391,3 @@ export function UploadForm() {
     </Card>
   );
 }
-
-    
