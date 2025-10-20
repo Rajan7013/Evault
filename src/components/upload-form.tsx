@@ -123,98 +123,91 @@ export function UploadForm() {
     const storagePath = `documents/${user.uid}/${Date.now()}-${file.name}`;
     const storageRef = ref(storage, storagePath);
 
-    try {
-        const uploadTask = uploadBytesResumable(storageRef, file);
+    const uploadTask = uploadBytesResumable(storageRef, file);
 
-        await new Promise<void>((resolve, reject) => {
-            uploadTask.on('state_changed',
-                (snapshot) => {
-                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                    setUploadProgress(progress);
-                },
-                (error) => {
-                    console.error('Upload failed:', error);
-                    errorEmitter.emit('permission-error', new FirestorePermissionError({
-                        path: storagePath,
+    uploadTask.on('state_changed',
+        (snapshot) => {
+            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+            setUploadProgress(progress);
+        },
+        (error) => {
+            console.error('Upload failed:', error);
+            setUploadStatus('error');
+             errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: storagePath,
+                operation: 'create',
+            }));
+        },
+        async () => {
+            setUploadStatus('processing');
+            try {
+                const fileUrl = await getDownloadURL(uploadTask.snapshot.ref);
+                const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/F0F4F7/72BCD4/png?text=${values.documentType}`;
+
+                const generatedTags = [
+                    ...tags,
+                    ...values.title.toLowerCase().split(' ').filter(Boolean),
+                    values.subject.toLowerCase(),
+                    values.subjectCode.toLowerCase(),
+                    values.course.toLowerCase(),
+                    values.branch.toLowerCase(),
+                    values.documentType.toLowerCase(),
+                    values.regulation.toLowerCase(),
+                ];
+
+                const docData = {
+                    ...values,
+                    year: Number(values.year),
+                    semester: Number(values.semester),
+                    tags: [...new Set(generatedTags)],
+                    fileUrl,
+                    thumbnailUrl,
+                    thumbnailHint: "document placeholder",
+                    uploadDate: serverTimestamp(),
+                    uploaderId: user.uid,
+                    uploader: {
+                        name: user.displayName,
+                        avatarUrl: user.photoURL,
+                    },
+                    views: 0,
+                    downloads: 0,
+                    likes: 0,
+                };
+                
+                // @ts-ignore
+                delete docData.file;
+
+                const docCollection = collection(firestore, 'documents');
+                const docRef = await addDoc(docCollection, docData)
+                  .catch((dbError) => {
+                    setUploadStatus('error');
+                     errorEmitter.emit('permission-error', new FirestorePermissionError({
+                        path: 'documents',
                         operation: 'create',
+                        requestResourceData: docData,
                     }));
-                    reject(new Error(`Storage error: ${error.message}`));
-                },
-                async () => {
-                    setUploadStatus('processing');
-                    try {
-                        const fileUrl = await getDownloadURL(uploadTask.snapshot.ref);
-                        const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/F0F4F7/72BCD4/png?text=${values.documentType}`;
+                    throw dbError; // re-throw to be caught by outer catch
+                  });
+                
+                setUploadStatus('success');
+                toast({
+                    title: 'Success!',
+                    description: 'Your document has been uploaded.',
+                });
+                router.push(`/documents/${docRef.id}`);
 
-                        const generatedTags = [
-                            ...tags,
-                            ...values.title.toLowerCase().split(' ').filter(Boolean),
-                            values.subject.toLowerCase(),
-                            values.subjectCode.toLowerCase(),
-                            values.course.toLowerCase(),
-                            values.branch.toLowerCase(),
-                            values.documentType.toLowerCase(),
-                            values.regulation.toLowerCase(),
-                        ];
-
-                        const docData = {
-                            ...values,
-                            year: Number(values.year),
-                            semester: Number(values.semester),
-                            tags: [...new Set(generatedTags)],
-                            fileUrl,
-                            thumbnailUrl,
-                            thumbnailHint: "document placeholder",
-                            uploadDate: serverTimestamp(),
-                            uploaderId: user.uid,
-                            uploader: {
-                                name: user.displayName,
-                                avatarUrl: user.photoURL,
-                            },
-                            views: 0,
-                            downloads: 0,
-                            likes: 0,
-                        };
-                        
-                        // @ts-ignore
-                        delete docData.file;
-
-                        const docCollection = collection(firestore, 'documents');
-                        const docRef = await addDoc(docCollection, docData)
-                          .catch((dbError) => {
-                            console.error('Database write failed:', dbError);
-                             errorEmitter.emit('permission-error', new FirestorePermissionError({
-                                path: 'documents',
-                                operation: 'create',
-                                requestResourceData: docData,
-                            }));
-                            throw new Error(`Database error: ${dbError.message}`);
-                          });
-                        
-                        setUploadStatus('success');
-                        toast({
-                            title: 'Success!',
-                            description: 'Your document has been uploaded.',
-                        });
-                        router.push(`/documents/${docRef.id}`);
-                        resolve();
-
-                    } catch (innerError) {
-                        reject(innerError);
-                    }
+            } catch (innerError) {
+                setUploadStatus('error');
+                if (!(innerError instanceof FirestorePermissionError)) {
+                    toast({
+                        variant: 'destructive',
+                        title: 'Processing Failed',
+                        description: 'An error occurred while saving document data.',
+                    });
                 }
-            );
-        });
-    } catch (error: any) {
-        setUploadStatus('error');
-        if (!(error instanceof FirestorePermissionError)) {
-          toast({
-              variant: 'destructive',
-              title: 'Upload Failed',
-              description: error.message || 'An unknown error occurred during upload.',
-          });
+            }
         }
-    }
+    );
   }
 
   const isUploading = uploadStatus === 'uploading' || uploadStatus === 'processing';
@@ -427,3 +420,5 @@ export function UploadForm() {
     </Card>
   );
 }
+
+    
