@@ -21,12 +21,17 @@ function useUserProfile(id: string) {
         console.error("Error fetching user:", error);
     }
     
-    if (loading || !userSnapshot?.exists()) {
+    if (loading || !userSnapshot) {
         return { user: null, loading: true };
     }
 
+    if (!userSnapshot.exists()) {
+        return { user: null, loading: false };
+    }
+
     const user = userSnapshot.data();
-    const creationTime = user.createdAt?.toDate ? user.createdAt.toDate() : user.createdAt;
+    // The `createdAt` field from Firestore is a Timestamp object. It has a `toDate()` method.
+    const creationTime = user.createdAt?.toDate ? user.createdAt.toDate() : new Date(user.createdAt);
 
     return { 
       user: {
@@ -131,6 +136,7 @@ export default function ProfilePage() {
             ) : (
                 <div className="text-center py-16 bg-card/50 rounded-lg border-2 border-dashed border-border">
                     <p className="text-lg text-muted-foreground">No documents uploaded yet.</p>
+
                 </div>
             )}
         </div>
