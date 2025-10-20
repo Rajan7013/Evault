@@ -34,8 +34,8 @@ const formSchema = z.object({
   regulation: z.string().nonempty('Regulation is required.'),
   course: z.string().nonempty('Course is required.'),
   branch: z.string().nonempty('Branch is required.'),
-  year: z.preprocess((val) => Number(val), z.number({ required_error: "Year is required."}).min(1)),
-  semester: z.preprocess((val) => Number(val), z.number({ required_error: "Semester is required."}).min(1)),
+  year: z.string().nonempty("Year is required."),
+  semester: z.string().nonempty("Semester is required."),
   subject: z.string().nonempty('Subject Name is required.'),
   subjectCode: z.string().nonempty('Subject Code is required.'),
   documentType: z.string().nonempty('Document type is required.'),
@@ -63,6 +63,8 @@ export function UploadForm() {
       regulation: '',
       course: '',
       branch: '',
+      year: '',
+      semester: '',
       subject: '',
       subjectCode: '',
       documentType: '',
@@ -108,77 +110,81 @@ export function UploadForm() {
   
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!user || !firestore || !storage) {
-        toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in to upload.' });
-        return;
+      toast({ variant: 'destructive', title: 'Authentication Error', description: 'You must be logged in to upload a document.' });
+      return;
     }
-    
+
     setUploadStatus('uploading');
     setUploadProgress(0);
 
     const file = values.file[0] as File;
     const storageRef = ref(storage, `documents/${user.uid}/${Date.now()}-${file.name}`);
-    const uploadTask = uploadBytesResumable(storageRef, file);
+    
+    try {
+      const uploadTask = uploadBytesResumable(storageRef, file);
 
-    uploadTask.on('state_changed', 
-      (snapshot) => {
-        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-        setUploadProgress(progress);
-      }, 
-      (error) => {
-        console.error("Upload failed:", error);
-        setUploadStatus('error');
-        toast({
-            variant: 'destructive',
-            title: 'Upload Failed',
-            description: `Storage error: ${error.code} - ${error.message}`,
-        });
-      }, 
-      () => {
-        setUploadStatus('processing');
-        getDownloadURL(uploadTask.snapshot.ref)
-          .then((fileUrl) => {
-            const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/1A1A2E/EAEAEA/png?text=${values.documentType}`;
-            
-            const docData = {
-              ...values,
-              tags: [...tags, values.subject.toLowerCase(), values.course.toLowerCase(), values.branch.toLowerCase(), values.documentType.toLowerCase()],
-              fileUrl,
-              thumbnailUrl,
-              thumbnailHint: "document placeholder",
-              uploadDate: serverTimestamp(),
-              uploaderId: user.uid,
-              uploader: {
-                name: user.displayName,
-                avatarUrl: user.photoURL,
-              },
-              views: 0,
-              downloads: 0,
-              likes: 0,
-            };
-            // @ts-ignore
-            delete docData.file;
+      await new Promise<void>((resolve, reject) => {
+        uploadTask.on('state_changed',
+          (snapshot) => {
+            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+            setUploadProgress(progress);
+          },
+          (error) => {
+            console.error('Upload failed:', error);
+            reject(new Error(`Storage error: ${error.message}`));
+          },
+          async () => {
+            setUploadStatus('processing');
+            try {
+              const fileUrl = await getDownloadURL(uploadTask.snapshot.ref);
+              const thumbnailUrl = file.type.startsWith('image/') ? fileUrl : `https://placehold.co/400x300/1A1A2E/EAEAEA/png?text=${values.documentType}`;
+              
+              const docData = {
+                ...values,
+                year: Number(values.year),
+                semester: Number(values.semester),
+                tags: [...tags, values.subject.toLowerCase(), values.course.toLowerCase(), values.branch.toLowerCase(), values.documentType.toLowerCase()],
+                fileUrl,
+                thumbnailUrl,
+                thumbnailHint: "document placeholder",
+                uploadDate: serverTimestamp(),
+                uploaderId: user.uid,
+                uploader: {
+                  name: user.displayName,
+                  avatarUrl: user.photoURL,
+                },
+                views: 0,
+                downloads: 0,
+                likes: 0,
+              };
+              // @ts-ignore
+              delete docData.file;
 
-            return addDoc(collection(firestore, 'documents'), docData);
-          })
-          .then((docRef) => {
-            setUploadStatus('success');
-            toast({
-                title: 'Success!',
-                description: 'Your document has been uploaded.',
-            });
-            router.push(`/documents/${docRef.id}`);
-          })
-          .catch((error: any) => {
-            console.error("Error during upload finalization: ", error);
-            setUploadStatus('error');
-            toast({
-                variant: 'destructive',
-                title: 'Processing Error',
-                description: `Could not save document to database: ${error.message}`,
-            });
-          });
-      }
-    );
+              const docRef = await addDoc(collection(firestore, 'documents'), docData);
+              
+              setUploadStatus('success');
+              toast({
+                  title: 'Success!',
+                  description: 'Your document has been uploaded.',
+              });
+              router.push(`/documents/${docRef.id}`);
+              resolve();
+
+            } catch (dbError: any) {
+               console.error('Database write failed:', dbError);
+               reject(new Error(`Database error: ${dbError.message}`));
+            }
+          }
+        );
+      });
+    } catch (error: any) {
+      setUploadStatus('error');
+      toast({
+          variant: 'destructive',
+          title: 'Upload Failed',
+          description: error.message || 'An unknown error occurred during upload.',
+      });
+    }
   }
 
   const isUploading = uploadStatus === 'uploading' || uploadStatus === 'processing';
@@ -268,7 +274,7 @@ export function UploadForm() {
                         <FormField control={form.control} name="year" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Year</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={String(field.value)} disabled={isUploading}>
+                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isUploading}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem><SelectItem value="4">4</SelectItem></SelectContent>
                                 </Select><FormMessage />
@@ -288,7 +294,7 @@ export function UploadForm() {
                         <FormField control={form.control} name="semester" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Semester</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={String(field.value)} disabled={isUploading}>
+                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isUploading}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                     <SelectContent><SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem></SelectContent>
                                 </Select><FormMessage />
@@ -368,7 +374,7 @@ export function UploadForm() {
                 </div>
             </div>
             
-            {isUploading && (
+            {(uploadStatus === 'uploading' || uploadStatus === 'processing') && (
               <div className="space-y-2">
                 <p className="text-sm text-center text-muted-foreground">
                   {uploadStatus === 'uploading' ? `Uploading... ${uploadProgress.toFixed(0)}%` : 'Processing document...'}

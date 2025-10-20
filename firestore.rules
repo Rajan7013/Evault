@@ -2,113 +2,113 @@
  * @file Firestore Security Rules
  * @description This ruleset enforces a user-ownership model for user profiles and documents,
  *              allowing public read access to documents while restricting write access to owners.
- *              Comments are also owner-restricted.
+ *              Comments are also secured with user-ownership.
  *
- * Data Structure:
- * - /users/{userId}: Stores public user profile information.
- * - /documents/{documentId}: Stores uploaded documents with public read access.
- * - /documents/{documentId}/comments/{commentId}: Stores comments for a specific document, owner-restricted.
+ * @dataStructure
+ *  /users/{userId} - Stores user profile information. Each user can only read/write their own profile.
+ *  /documents/{documentId} - Stores uploaded documents. Public read access, owner-only writes.
+ *  /documents/{documentId}/comments/{commentId} - Stores comments for each document. Only the comment owner can modify or delete.
  *
- * Key Security Decisions:
- * - Users can only read and write their own profile data.
- * - Documents are publicly readable, but only the owner can create, update, or delete them.
- * - Comments can only be created, read, updated, or deleted by the comment's owner.
- * - Listing of users is disallowed.
+ * @keySecurityDecisions
+ *  - Users can only manage their own profiles.
+ *  - Documents are publicly readable, but only the uploader can modify or delete them.
+ *  - Comments can only be managed by their author.
+ *  - Listing of users is not permitted.
  *
- * Denormalization for Authorization:
- * - Documents include an `uploaderId` field to simplify ownership checks.
- * - Comments include a `userId` field to simplify ownership checks.
+ * @denormalizationForAuthorization
+ *  - Documents require an `uploaderId` field that matches the authenticated user's UID to ensure owner-only writes.
+ *  - Comments require a `userId` field to match the authenticated user's UID for owner-only writes.
+ *
+ * @structuralSegregation
+ *  - There are no separate collections for public vs. private data; public read access is granted directly on the `/documents` collection.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to user profile documents.
+     * @description Controls access to user profiles.
      * @path /users/{userId}
-     * @allow (create) Authenticated user can create their own profile.
-     * @allow (get, update, delete) Authenticated user can access their own profile.
-     * @deny (create) An unauthenticated user cannot create a profile.
-     * @deny (get, update, delete) An authenticated user cannot access another user's profile.
-     * @deny (list) Listing all users is not allowed.
-     * @principle Enforces document ownership for user profiles.
+     * @allow (create) User 'user_abc' can create their own profile with matching UID.
+     * @allow (get, update, delete) User 'user_abc' can read/update/delete their own profile.
+     * @deny (create) User 'user_abc' cannot create a profile with a different UID.
+     * @deny (get, update, delete) User 'user_xyz' cannot read/update/delete 'user_abc' profile.
+     * @principle Enforces document ownership for writes; restricts access to a user's own data tree.
      */
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
+      // Helper function to check if the authenticated user is the owner of the profile.
       function isOwner(userId) {
-        return request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
-
+      // Helper function to check if the user is creating their own profile.
+      function isCreatingOwnProfile(userId) {
+        return request.auth != null && request.auth.uid == userId && request.resource.data.uid == userId;
+      }
+      // Helper function to check if the user exists.
       function isExistingOwner(userId) {
         return isOwner(userId) && resource != null;
       }
 
       allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.uid == userId;
+      allow list: if false; // Listing users is not allowed.
+      allow create: if isCreatingOwnProfile(userId);
       allow update: if isExistingOwner(userId) && request.resource.data.uid == resource.data.uid;
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to documents. Documents are publicly readable but writes are owner-restricted.
+     * @description Controls access to documents. Allows public read access, but restricts write access to the document uploader.
      * @path /documents/{documentId}
-     * @allow (get, list) Any user can read or list documents.
-     * @allow (create) Authenticated user can create a document with their uploaderId.
-     * @allow (update, delete) Only the owner (uploader) can update or delete a document.
-     * @deny (create) Unauthenticated users cannot create documents.
-     * @deny (update, delete) Users cannot modify documents they don't own.
-     * @principle Allows public read access with owner-only writes for documents.
+     * @allow (get, list) Any user can read any document.
+     * @allow (create) User 'user_abc' can create a document with uploaderId set to their UID.
+     * @allow (update, delete) User 'user_abc' can update/delete a document where they are the uploader.
+     * @deny (create) User 'user_abc' cannot create a document with uploaderId set to a different UID.
+     * @deny (update, delete) User 'user_xyz' cannot update/delete a document uploaded by 'user_abc'.
+     * @principle Enforces document ownership for writes; allows public read access.
      */
     match /documents/{documentId} {
-      function isSignedIn() {
-        return request.auth != null;
+      // Helper function to check if the authenticated user is the uploader of the document.
+      function isUploader(uploaderId) {
+        return request.auth != null && request.auth.uid == uploaderId;
       }
 
-      function isOwner(uploaderId) {
-        return request.auth.uid == uploaderId;
+      // Helper function to check if the authenticated user is the existing uploader of the document.
+      function isExistingUploader(uploaderId) {
+        return isUploader(uploaderId) && resource != null;
       }
-
-      function isExistingOwner(uploaderId) {
-        return isOwner(uploaderId) && resource != null;
-      }
-
-      allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.uploaderId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.uploaderId);
-      allow delete: if isExistingOwner(resource.data.uploaderId);
+      allow get: if true;
+      allow list: if true;
+      allow create: if request.auth != null && request.resource.data.uploaderId == request.auth.uid;
+      allow update: if isExistingUploader(resource.data.uploaderId);
+      allow delete: if isExistingUploader(resource.data.uploaderId);
     }
 
     /**
-     * @description Controls access to comments within a document. Only the owner of the comment can perform write operations.
+     * @description Controls access to comments on documents.  Only the comment author can manage their own comments.
      * @path /documents/{documentId}/comments/{commentId}
-     * @allow (get, list) Any user can read or list comments for a document.
-     * @allow (create) Authenticated user can create a comment with their userId.
-     * @allow (update, delete) Only the owner of the comment can update or delete it.
-     * @deny (create) Unauthenticated users cannot create comments.
-     * @deny (update, delete) Users cannot modify comments they don't own.
-     * @principle Enforces document ownership for comments.
+     * @allow (get, list) Any user can read any comment.
+     * @allow (create) User 'user_abc' can create a comment with userId set to their UID.
+     * @allow (update, delete) User 'user_abc' can update/delete a comment where they are the author.
+     * @deny (create) User 'user_abc' cannot create a comment with userId set to a different UID.
+     * @deny (update, delete) User 'user_xyz' cannot update/delete a comment authored by 'user_abc'.
+     * @principle Enforces document ownership for writes.
      */
     match /documents/{documentId}/comments/{commentId} {
-      function isSignedIn() {
-        return request.auth != null;
+       // Helper function to check if the authenticated user is the author of the comment.
+      function isCommentAuthor(userId) {
+        return request.auth != null && request.auth.uid == userId;
       }
 
-      function isOwner(userId) {
-        return request.auth.uid == userId;
+      // Helper function to check if the authenticated user is the existing author of the comment.
+      function isExistingCommentAuthor(userId) {
+        return isCommentAuthor(userId) && resource != null;
       }
 
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.userId);
-      allow delete: if isExistingOwner(resource.data.userId);
+      allow get: if true;
+      allow list: if true;
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow update: if isExistingCommentAuthor(resource.data.userId);
+      allow delete: if isExistingCommentAuthor(resource.data.userId);
     }
   }
 }
