@@ -15,17 +15,19 @@ import { format } from 'date-fns';
 export default function ProfilePage() {
   const { id } = useParams();
   const firestore = useFirestore();
-  
-  // Directly get references
-  const userRef = doc(firestore, 'users', id as string);
-  const documentsRef = collection(firestore, 'documents');
-  const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id));
-  
-  // Use hooks to fetch data
-  const [userSnapshot, userLoading, userError] = useDocument(userRef);
-  const [documentsSnapshot, documentsLoading, documentsError] = useCollection(userDocumentsQuery);
 
-  // 1. Handle Loading State: This is the highest priority. If data is fetching, show skeletons.
+  const userRef = doc(firestore, 'users', id as string);
+  const [userSnapshot, userLoading, userError] = useDocument(userRef);
+
+  // Temporarily disable document fetching to isolate the error
+  // const documentsRef = collection(firestore, 'documents');
+  // const userDocumentsQuery = query(documentsRef, where('uploaderId', '==', id));
+  // const [documentsSnapshot, documentsLoading, documentsError] = useCollection(userDocumentsQuery);
+  const documentsSnapshot = null;
+  const documentsLoading = false;
+  const documentsError = null;
+
+
   if (userLoading || documentsLoading) {
     return (
       <AppLayout>
@@ -56,16 +58,12 @@ export default function ProfilePage() {
     );
   }
 
-  // 2. Handle Not Found or Error State: After loading is complete, check if the user exists.
   if (userError || !userSnapshot || !userSnapshot.exists()) {
     notFound();
   }
 
-  // 3. Render Content: If loading is complete and user exists, process data and render.
   const user = userSnapshot.data();
-  const creationTime = user.createdAt && typeof user.createdAt.toDate === 'function' 
-    ? user.createdAt.toDate() 
-    : null;
+  const creationTime = user.createdAt?.toDate ? user.createdAt.toDate() : null;
 
   return (
     <AppLayout>
