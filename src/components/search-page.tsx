@@ -118,7 +118,7 @@ export function SearchPage() {
                             <SelectItem value="Image">Image</SelectItem>
                             <SelectItem value="PPT">PPT</SelectItem>
                             <SelectItem value="PDF">PDF</SelectItem>
-                            <SelectItem value="Word Document">Word Document</SelectItem>
+                            <SelectItem value="Word">Word Document</SelectItem>
                             <SelectItem value="Lab Manual">Lab Manual</SelectItem>
                             <SelectItem value="ZIP">ZIP</SelectItem>
                             <SelectItem value="JSON">JSON</SelectItem>
@@ -138,15 +138,15 @@ export function SearchPage() {
                     <Select value={filters.branch} onValueChange={(v) => handleFilterChange('branch', v)}>
                         <SelectTrigger className="bg-background/80"><SelectValue placeholder="Branch" /></SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="Computer Science and Engineering">Computer Science and Engineering</SelectItem>
-                            <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (AI & ML)</SelectItem>
+                            <SelectItem value="Computer Science and Engineering">Computer Science and Engineering (CSE)</SelectItem>
+                            <SelectItem value="CSE (Artificial Intelligence and Machine Learning)">CSE (Artificial Intelligence and Machine Learning)</SelectItem>
                             <SelectItem value="CSE (Data Science)">CSE (Data Science)</SelectItem>
                             <SelectItem value="CSE (Cyber Security)">CSE (Cyber Security)</SelectItem>
-                            <SelectItem value="Information Technology">Information Technology</SelectItem>
-                            <SelectItem value="Electronics and Communication Engineering">Electronics and Communication Engineering</SelectItem>
-                            <SelectItem value="Electrical and Electronics Engineering">Electrical and Electronics Engineering</SelectItem>
-                            <SelectItem value="Mechanical Engineering">Mechanical Engineering</SelectItem>
-                            <SelectItem value="Civil Engineering">Civil Engineering</SelectItem>
+                            <SelectItem value="Information Technology">Information Technology (IT)</SelectItem>
+                            <SelectItem value="Electronics and Communication Engineering">Electronics and Communication Engineering (ECE)</SelectItem>
+                            <SelectItem value="Electrical and Electronics Engineering">Electrical and Electronics Engineering (EEE)</SelectItem>
+                            <SelectItem value="Mechanical Engineering">Mechanical Engineering (ME)</SelectItem>
+                            <SelectItem value="Civil Engineering">Civil Engineering (CE)</SelectItem>
                             <SelectItem value="Aeronautical Engineering">Aeronautical Engineering</SelectItem>
                             <SelectItem value="Chemical Engineering">Chemical Engineering</SelectItem>
                         </SelectContent>
@@ -154,17 +154,17 @@ export function SearchPage() {
                     <Select value={filters.year} onValueChange={(v) => handleFilterChange('year', v)}>
                         <SelectTrigger className="bg-background/80"><SelectValue placeholder="Year" /></SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="1">1st Year</SelectItem>
-                            <SelectItem value="2">2nd Year</SelectItem>
-                            <SelectItem value="3">3rd Year</SelectItem>
-                            <SelectItem value="4">4th Year</SelectItem>
+                            <SelectItem value="1">1</SelectItem>
+                            <SelectItem value="2">2</SelectItem>
+                            <SelectItem value="3">3</SelectItem>
+                            <SelectItem value="4">4</SelectItem>
                         </SelectContent>
                     </Select>
                     <Select value={filters.semester} onValueChange={(v) => handleFilterChange('semester', v)}>
                         <SelectTrigger className="bg-background/80"><SelectValue placeholder="Semester" /></SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="1">1st Sem</SelectItem>
-                            <SelectItem value="2">2nd Sem</SelectItem>
+                            <SelectItem value="1">1</SelectItem>
+                            <SelectItem value="2">2</SelectItem>
                         </SelectContent>
                     </Select>
                     <Select value={filters.regulation} onValueChange={(v) => handleFilterChange('regulation', v)}>
