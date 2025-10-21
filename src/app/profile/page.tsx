@@ -39,7 +39,7 @@ export default function ProfilePage() {
         setProfilePicture(savedPicture);
       }
     }
-  }, [user]);
+  }, [user?.id]);
 
   useEffect(() => {
     if (user) {
@@ -89,9 +89,9 @@ export default function ProfilePage() {
             <div className="flex items-end gap-6">
               <div className="relative group">
                 <Avatar className="h-32 w-32 ring-8 ring-white dark:ring-gray-800 shadow-2xl group-hover:ring-purple-400 transition-all duration-500 transform group-hover:scale-110">
-                  <AvatarImage src={profilePicture || user.user_metadata?.avatar_url || `https://api.dicebear.com/8.x/initials/svg?seed=${user.email}`} />
+                  <AvatarImage src={profilePicture || user.user_metadata?.avatar_url || `https://api.dicebear.com/8.x/initials/svg?seed=${(user as any)._internal?.email || 'user'}`} />
                   <AvatarFallback className="bg-gradient-to-r from-purple-400 to-blue-500 text-white text-4xl font-bold">
-                    {(user.user_metadata?.display_name || user.email)?.charAt(0).toUpperCase()}
+                    {(user.user_metadata?.display_name || (user as any)._internal?.email || 'U')?.charAt(0).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
                 <Button size="sm" className="absolute -bottom-2 -right-2 rounded-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-110">
@@ -101,7 +101,7 @@ export default function ProfilePage() {
               
               <div className="flex-1 pb-4">
                 <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-700 to-blue-700 bg-clip-text text-transparent mb-2">
-                  {user.user_metadata?.display_name || user.email?.split('@')[0] || 'User'}
+                  {user.user_metadata?.display_name || (user as any)._internal?.email?.split('@')[0] || 'User'}
                 </h1>
                 <p className="text-gray-600 dark:text-gray-300 mb-4">
                   📧 {user.email} • 🎓 {user.user_metadata?.branch || 'Student'}

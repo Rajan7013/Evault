@@ -14,20 +14,21 @@ import { useAuthContext } from '@/lib/auth-provider';
 import { createDocument, uploadFile } from '@/lib/documents';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { sanitizeInput, validateFileType, checkClientRateLimit } from '@/lib/client-security';
 import { Loader2, Upload, FileText } from 'lucide-react';
 
 const formSchema = z.object({
-  title: z.string().min(1, 'Title is required'),
-  description: z.string().min(1, 'Description is required'),
+  title: z.string().min(1, 'Title is required').max(200, 'Title too long'),
+  description: z.string().min(1, 'Description is required').max(1000, 'Description too long'),
   course: z.string().min(1, 'Course is required'),
   branch: z.string().min(1, 'Branch is required'),
-  subject: z.string().min(1, 'Subject is required'),
-  subjectCode: z.string().min(1, 'Subject code is required'),
+  subject: z.string().min(1, 'Subject is required').max(100, 'Subject name too long'),
+  subjectCode: z.string().min(1, 'Subject code is required').max(20, 'Subject code too long'),
   documentType: z.string().min(1, 'Document type is required'),
   regulation: z.string().min(1, 'Regulation is required'),
   year: z.string().min(1, 'Year is required'),
   semester: z.string().min(1, 'Semester is required'),
-  tags: z.string().optional(),
+  tags: z.string().max(200, 'Tags too long').optional(),
   file: z.any().refine((file) => file && file.length > 0, 'File is required'),
 });
 
@@ -115,6 +116,16 @@ export function UploadForm() {
       });
       return;
     }
+    
+    // Rate limiting check
+    if (!checkClientRateLimit('upload', 3, 300000)) { // 3 uploads per 5 minutes
+      toast({
+        variant: 'destructive',
+        title: 'Rate Limit Exceeded',
+        description: 'Please wait before uploading another document.',
+      });
+      return;
+    }
 
     setIsLoading(true);
     setUploadProgress(0);
@@ -122,6 +133,11 @@ export function UploadForm() {
     try {
       const file = values.file[0];
       if (!file) throw new Error('No file selected');
+      
+      // Validate file type and size
+      if (!validateFileType(file)) {
+        throw new Error('Invalid file type or file too large (max 10MB)');
+      }
 
       // Upload file to Supabase Storage
       setUploadProgress(25);
@@ -131,22 +147,22 @@ export function UploadForm() {
       const fileUrl = await uploadFile(file, filePath);
       setUploadProgress(75);
 
-      // Create document record
+      // Create document record with sanitized inputs
       const documentData = {
-        title: values.title,
-        description: values.description,
+        title: sanitizeInput(values.title, 200),
+        description: sanitizeInput(values.description, 1000),
         file_url: fileUrl,
         file_type: values.documentType,
         course: values.course,
         branch: values.branch,
-        subject: values.subject,
-        subject_code: values.subjectCode,
+        subject: sanitizeInput(values.subject, 100),
+        subject_code: sanitizeInput(values.subjectCode, 20),
         regulation: values.regulation,
         year: values.year,
         semester: values.semester,
-        tags: values.tags ? values.tags.split(',').map(tag => tag.trim()) : [],
+        tags: values.tags ? values.tags.split(',').map(tag => sanitizeInput(tag, 50)).slice(0, 10) : [],
         uploader_id: user.id,
-        uploader_name: user.user_metadata?.display_name || user.email || 'Anonymous',
+        uploader_name: sanitizeInput(user.user_metadata?.display_name || user.email || 'Anonymous', 50),
         uploader_avatar: `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(user.user_metadata?.display_name || user.email || '')}`,
         likes: 0,
         loves: 0,

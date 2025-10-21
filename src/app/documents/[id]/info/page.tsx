@@ -32,7 +32,12 @@ import { formatDistanceToNow } from 'date-fns';
 export default function DocumentInfoPage() {
   const params = useParams();
   const router = useRouter();
-  const id = params.id as string;
+  const id = params?.id as string;
+  
+  if (!id) {
+    router.push('/documents');
+    return null;
+  }
   const [document, setDocument] = useState<Document | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

@@ -4,8 +4,16 @@ import type {NextConfig} from 'next';
 if (process.env.NODE_ENV === 'development') {
   const originalError = console.error;
   console.error = (...args) => {
+    // Suppress empty object errors
     if (args[0] && typeof args[0] === 'object' && Object.keys(args[0]).length === 0) {
-      return; // Suppress empty object errors
+      return;
+    }
+    // Suppress specific error messages
+    const errorStr = String(args[0]);
+    if (errorStr.includes('Failed to initialize viewer') || 
+        errorStr.includes('Error fetching comments') ||
+        errorStr.includes('Error tracking view')) {
+      return;
     }
     originalError.apply(console, args);
   };
@@ -23,6 +31,9 @@ const nextConfig: NextConfig = {
     fetches: {
       fullUrl: false,
     },
+  },
+  devIndicators: {
+    buildActivity: false,
   },
   experimental: {
     optimizePackageImports: ['lucide-react'],

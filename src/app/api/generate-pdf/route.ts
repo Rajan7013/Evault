@@ -1,0 +1,242 @@
+import { NextRequest, NextResponse } from 'next/server';
+import puppeteer from 'puppeteer';
+import { marked } from 'marked';
+import { createApi } from 'unsplash-js';
+
+const unsplash = createApi({
+  accessKey: process.env.UNSPLASH_ACCESS_KEY!,
+});
+
+async function findRelevantImage(query: string): Promise<string | null> {
+  if (!process.env.UNSPLASH_ACCESS_KEY) {
+    console.error('Unsplash API key is missing.');
+    return null;
+  }
+  try {
+    console.log(`Searching Unsplash for: "${query}"`);
+    const result = await unsplash.search.getPhotos({
+      query: query,
+      perPage: 1,
+      orientation: 'landscape',
+    });
+
+    if (result.response && result.response.results.length > 0) {
+      const photo = result.response.results[0];
+      return photo.urls.regular;
+    }
+    
+    // Fallback to placeholder if no results
+    return `https://picsum.photos/seed/${query.replace(/\s/g, '')}/800/600`;
+  } catch (error) {
+    console.error(`Failed to fetch image for query "${query}":`, error);
+    // Fallback to placeholder on error
+    return `https://picsum.photos/seed/${query.replace(/\s/g, '')}/800/600`;
+  }
+}
+
+function generateHtmlForPdf(question: string, markdownContent: string, imageUrls: (string | null)[]): string {
+  const contentHtml = marked(markdownContent);
+  const validImageUrls = imageUrls.filter((url): url is string => url !== null);
+
+  const cssStyles = `
+    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Lato:wght@400;700&display=swap');
+    body {
+      font-family: 'Lato', sans-serif;
+      line-height: 1.6;
+      color: #333;
+      margin: 0;
+      padding: 0;
+      background-color: #f8f9fa;
+    }
+    .container {
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 40px;
+      background-color: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .header {
+      text-align: center;
+      border-bottom: 2px solid #e0e0e0;
+      padding-bottom: 20px;
+      margin-bottom: 30px;
+    }
+    .header h1 {
+      font-family: 'Roboto', sans-serif;
+      font-size: 24px;
+      color: #1a73e8;
+      margin: 0;
+    }
+    .header p {
+      font-size: 12px;
+      color: #888;
+      margin-top: 5px;
+    }
+    .section {
+      margin-bottom: 30px;
+    }
+    .question-section {
+      background-color: #e8f0fe;
+      padding: 20px;
+      border-radius: 8px;
+      border-left: 5px solid #1a73e8;
+    }
+    .question-title {
+      font-family: 'Roboto', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: #0d47a1;
+      margin: 0 0 10px 0;
+    }
+    .question-text {
+      font-size: 16px;
+      color: #333;
+    }
+    .answer-title {
+      font-family: 'Roboto', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: #34a853;
+      border-bottom: 2px solid #34a853;
+      padding-bottom: 10px;
+      margin-bottom: 20px;
+    }
+    h2 {
+      font-family: 'Roboto', sans-serif;
+      font-size: 20px;
+      color: #1a73e8;
+      margin-top: 25px;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 5px;
+    }
+    h3 {
+      font-family: 'Roboto', sans-serif;
+      font-size: 18px;
+      color: #555;
+      font-weight: bold;
+      text-decoration: underline;
+      text-decoration-color: #1a73e8;
+      text-decoration-thickness: 2px;
+      margin-top: 20px;
+    }
+    p, li {
+      font-size: 16px;
+    }
+    img.content-image {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      margin: 25px 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .footer {
+        text-align: center;
+        margin-top: 40px;
+        font-size: 12px;
+        color: #999;
+    }
+  `;
+
+  // Distribute images throughout the content
+  let finalHtml = contentHtml;
+  if (validImageUrls.length > 0) {
+    const sections = contentHtml.split('<h2>');
+    let imageIndex = 0;
+    finalHtml = sections[0];
+    for (let i = 1; i < sections.length; i++) {
+        finalHtml += '<h2>' + sections[i];
+        if (imageIndex < validImageUrls.length) {
+            finalHtml += `<img src="${validImageUrls[imageIndex]}" alt="Relevant visual content" class="content-image" />`;
+            imageIndex++;
+        }
+    }
+  }
+
+  return `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <title>AI Document Analysis</title>
+        <style>${cssStyles}</style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>🤖 AI Document Analysis</h1>
+            <p>Generated on ${new Date().toLocaleDateString()}</p>
+          </div>
+          <div class="section question-section">
+            <h2 class="question-title">QUESTION</h2>
+            <p class="question-text">${question}</p>
+          </div>
+          <div class="section">
+            <h2 class="answer-title">ANSWER</h2>
+            ${finalHtml}
+          </div>
+          <div class="footer">
+            Generated by AcadeShare AI Platform
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const { question, aiResponse } = await request.json();
+
+    if (!question || !aiResponse) {
+      return NextResponse.json({ message: 'Missing question or aiResponse in request body' }, { status: 400 });
+    }
+
+    // Split the AI response to get content and image queries
+    const parts = aiResponse.split('---IMAGE_QUERIES---');
+    const markdownContent = parts[0].trim();
+    let imageQueries: string[] = [];
+    if (parts.length > 1) {
+      try {
+        imageQueries = JSON.parse(parts[1].trim());
+      } catch (e) {
+        console.error("Failed to parse image queries JSON:", e);
+      }
+    }
+
+    // Fetch images in parallel
+    const imageUrls = await Promise.all(
+      imageQueries.map(query => findRelevantImage(query))
+    );
+
+    // Generate HTML
+    const html = generateHtmlForPdf(question, markdownContent, imageUrls);
+
+    // Generate PDF using Puppeteer
+    const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox'] });
+    const page = await browser.newPage();
+    await page.setContent(html, { waitUntil: 'domcontentloaded', timeout: 10000 });
+    const pdfBuffer = await page.pdf({
+      format: 'A4',
+      printBackground: true,
+      margin: {
+        top: '20px',
+        right: '20px',
+        bottom: '20px',
+        left: '20px',
+      },
+    });
+    await browser.close();
+
+    // Return PDF as response
+    return new NextResponse(pdfBuffer, {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': 'attachment; filename=ai_analysis_report.pdf',
+      },
+    });
+
+  } catch (error: any) {
+    console.error('Error generating PDF:', error);
+    return NextResponse.json({ message: 'Failed to generate PDF', error: error.message }, { status: 500 });
+  }
+}

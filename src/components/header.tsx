@@ -10,7 +10,6 @@ import {
   FileText,
   Bell,
   Home,
-  Download,
   Settings,
   Moon,
   Sun,
@@ -132,9 +131,12 @@ export function Header() {
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/70 z-10" />
             <input
+              id="header-search"
+              name="search"
               type="search"
               placeholder="Search..."
-              className="w-full appearance-none bg-white/20 backdrop-blur-md border-white/30 pl-8 md:w-40 lg:w-48 rounded-full transition-all duration-500 focus:w-56 lg:focus:w-64 focus:ring-2 focus:ring-yellow-400 focus:bg-white/30 h-8 text-sm text-white placeholder:text-white/70 shadow-lg hover:shadow-xl hover:bg-white/25 border outline-none"
+              autoComplete="search"
+              className="w-full appearance-none bg-white/20 backdrop-blur-md border-white/30 pl-8 sm:w-32 md:w-40 lg:w-48 rounded-full transition-all duration-500 focus:w-40 sm:focus:w-48 lg:focus:w-64 focus:ring-2 focus:ring-yellow-400 focus:bg-white/30 h-8 text-sm text-white placeholder:text-white/70 shadow-lg hover:shadow-xl hover:bg-white/25 border outline-none"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={handleSearch}
@@ -148,21 +150,21 @@ export function Header() {
           </Link>
         </Button>
         
-        <div className='flex items-center gap-3'>
+        <div className='flex items-center gap-1 sm:gap-2 md:gap-3'>
             {!isOnline && (
                  <div className='flex items-center gap-2 text-red-300 animate-pulse' title='You are offline'>
                     <WifiOff className="h-4 w-4 animate-bounce" />
                  </div>
             )}
-            <Button variant="ghost" size="sm" onClick={toggleTheme} className="rounded-full text-white hover:text-yellow-300 hover:bg-white/20 h-8 w-8 transition-all duration-300 transform hover:scale-110 active:scale-95 hover:shadow-lg hover:shadow-yellow-300/30">
+            <Button variant="ghost" size="sm" onClick={toggleTheme} className="rounded-full text-white hover:text-yellow-300 hover:bg-white/20 h-8 w-8 sm:h-9 sm:w-9 transition-all duration-300 transform hover:scale-110 active:scale-95 hover:shadow-lg hover:shadow-yellow-300/30">
                 {isDark ? <Sun className="h-4 w-4 animate-spin" /> : <Moon className="h-4 w-4 animate-pulse" />}
             </Button>
-            <Button asChild variant="ghost" size="sm" className="rounded-full text-white hover:text-blue-300 hover:bg-white/20 h-8 w-8 transition-all duration-300 transform hover:scale-110 active:scale-95 hover:shadow-lg hover:shadow-blue-300/30">
+            <Button asChild variant="ghost" size="sm" className="rounded-full text-white hover:text-blue-300 hover:bg-white/20 h-8 w-8 sm:h-9 sm:w-9 transition-all duration-300 transform hover:scale-110 active:scale-95 hover:shadow-lg hover:shadow-blue-300/30">
               <Link href="/notifications">
                 <Bell className="h-4 w-4 hover:animate-swing" />
               </Link>
             </Button>
-             <Button asChild variant="ghost" size="sm" className="rounded-full text-white hover:text-purple-300 hover:bg-white/20 h-8 w-8 transition-all duration-300 transform hover:scale-110 active:scale-95 hover:shadow-lg hover:shadow-purple-300/30">
+             <Button asChild variant="ghost" size="sm" className="rounded-full text-white hover:text-purple-300 hover:bg-white/20 h-8 w-8 sm:h-9 sm:w-9 transition-all duration-300 transform hover:scale-110 active:scale-95 hover:shadow-lg hover:shadow-purple-300/30">
               <Link href="/settings">
                 <Settings className="h-4 w-4 hover:animate-spin" />
               </Link>

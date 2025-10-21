@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { DocumentCard } from './document-card';
-import { getDocuments } from '@/lib/documents';
-import { Document } from '@/lib/types';
-import { Skeleton } from './ui/skeleton';
+import { useInfiniteDocuments } from '@/hooks/use-infinite-documents';
+import { InfiniteScroll } from './infinite-scroll';
+import { DocumentGridSkeleton, PageLoader } from './loading-states';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -12,28 +12,24 @@ import { Search, Filter } from 'lucide-react';
 import { Button } from './ui/button';
 
 export function DocumentsPage() {
-  const [documents, setDocuments] = useState<Document[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { 
+    data, 
+    isLoading, 
+    isFetchingNextPage, 
+    hasNextPage, 
+    fetchNextPage 
+  } = useInfiniteDocuments();
+  
   const [searchQuery, setSearchQuery] = useState('');
   const [courseFilter, setCourseFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
+  
+  const documents = useMemo(() => 
+    data?.pages.flatMap(page => page) || [], 
+    [data]
+  );
 
-  useEffect(() => {
-    loadDocuments();
-  }, []);
-
-  const loadDocuments = async () => {
-    try {
-      const docs = await getDocuments(50, 0);
-      setDocuments(docs);
-    } catch (error) {
-      console.error('Error loading documents:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const filteredDocuments = documents.filter(doc => {
+  const filteredDocuments = (documents || []).filter(doc => {
     const matchesSearch = doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          doc.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          doc.subject.toLowerCase().includes(searchQuery.toLowerCase());
@@ -51,16 +47,8 @@ export function DocumentsPage() {
   const uniqueCourses = [...new Set(documents.map(doc => doc.course))];
   const uniqueTypes = [...new Set(documents.map(doc => doc.file_type))];
 
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-80 w-full" />
-          ))}
-        </div>
-      </div>
-    );
+  if (isLoading) {
+    return <DocumentGridSkeleton count={12} />;
   }
 
   return (
@@ -73,11 +61,22 @@ export function DocumentsPage() {
         
         <TabsContent value="recent" className="mt-2">
           {recentDocuments.length > 0 ? (
-            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-2">
-              {recentDocuments.map((document) => (
-                <DocumentCard key={document.id} document={document} />
-              ))}
-            </div>
+            <InfiniteScroll
+              hasNextPage={hasNextPage || false}
+              isFetchingNextPage={isFetchingNextPage}
+              fetchNextPage={fetchNextPage}
+            >
+              <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-2">
+                {recentDocuments.map((document) => (
+                  <DocumentCard key={document.id} document={document} />
+                ))}
+              </div>
+              {isFetchingNextPage && (
+                <div className="mt-4">
+                  <DocumentGridSkeleton count={4} />
+                </div>
+              )}
+            </InfiniteScroll>
           ) : (
             <div className="text-center py-8">
               <p className="text-muted-foreground">No documents found.</p>
@@ -87,11 +86,22 @@ export function DocumentsPage() {
         
         <TabsContent value="popular" className="mt-2">
           {popularDocuments.length > 0 ? (
-            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-2">
-              {popularDocuments.map((document) => (
-                <DocumentCard key={document.id} document={document} />
-              ))}
-            </div>
+            <InfiniteScroll
+              hasNextPage={hasNextPage || false}
+              isFetchingNextPage={isFetchingNextPage}
+              fetchNextPage={fetchNextPage}
+            >
+              <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-2">
+                {popularDocuments.map((document) => (
+                  <DocumentCard key={document.id} document={document} />
+                ))}
+              </div>
+              {isFetchingNextPage && (
+                <div className="mt-4">
+                  <DocumentGridSkeleton count={4} />
+                </div>
+              )}
+            </InfiniteScroll>
           ) : (
             <div className="text-center py-8">
               <p className="text-muted-foreground">No documents found.</p>

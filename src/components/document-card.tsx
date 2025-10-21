@@ -101,25 +101,29 @@ export function DocumentCard({ document: initialDocument }: DocumentCardProps) {
       await trackDocumentDownload(document.id, user.id);
       setDocument(prev => ({ ...prev, downloads: prev.downloads + 1 }));
       
-      // Direct download using anchor tag
-      const a = document.createElement('a');
-      a.href = document.file_url;
-      a.download = `${document.title}.${document.file_type.includes('PDF') ? 'pdf' : document.file_type.includes('Word') ? 'docx' : document.file_type.includes('PowerPoint') ? 'pptx' : 'file'}`;
-      a.target = '_blank';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      // Force download to local device
+      const response = await fetch(document.file_url);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      
+      const link = window.document.createElement('a');
+      link.href = url;
+      link.download = `${document.title}.${document.file_type.includes('PDF') ? 'pdf' : document.file_type.includes('Word') ? 'docx' : document.file_type.includes('PowerPoint') ? 'pptx' : document.file_type.includes('Excel') ? 'xlsx' : 'file'}`;
+      window.document.body.appendChild(link);
+      link.click();
+      window.document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
       
       toast({
-        title: 'Download Started',
-        description: 'Document download has been initiated.',
+        title: '📥 Download Complete',
+        description: 'File saved to your device!',
       });
     } catch (error) {
-      // Fallback: open in new tab
-      window.open(document.file_url, '_blank');
+      console.error('Download error:', error);
       toast({
-        title: 'File Opened',
-        description: 'Document opened in new tab. Right-click to save.',
+        variant: 'destructive',
+        title: 'Download Failed',
+        description: 'Could not download file. Please try again.',
       });
     }
   };
@@ -189,10 +193,10 @@ export function DocumentCard({ document: initialDocument }: DocumentCardProps) {
 
 
   return (
-    <Card className="w-full bg-white dark:bg-gray-800 hover:shadow-2xl hover:shadow-purple-500/20 transition-all duration-700 transform hover:scale-110 hover:-translate-y-3 hover:rotate-2 border-2 border-purple-200 dark:border-purple-700 hover:border-purple-400 dark:hover:border-purple-500 animate-pulse-slow group cursor-pointer backdrop-blur-sm">
+    <Card className="w-full bg-gradient-to-br from-white via-purple-50/50 to-blue-50/50 dark:from-gray-900 dark:via-purple-900/30 dark:to-blue-900/30 hover:shadow-2xl hover:shadow-rainbow/30 transition-all duration-700 transform hover:scale-110 hover:-translate-y-3 hover:rotate-2 border-2 border-gradient-to-r from-purple-300 via-pink-300 to-blue-300 dark:from-purple-600 dark:via-pink-600 dark:to-blue-600 hover:border-rainbow animate-pulse-slow group cursor-pointer backdrop-blur-sm">
       <div className="p-1.5 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-purple-100/30 to-blue-100/30 dark:from-purple-900/20 dark:to-blue-900/20 rounded-lg pointer-events-none animate-gradient-shift" />
-        <div className="absolute -inset-1 bg-gradient-to-r from-purple-400 to-blue-400 rounded-lg blur opacity-10 group-hover:opacity-40 transition-opacity duration-500 animate-gradient-x" />
+        <div className="absolute inset-0 bg-gradient-to-br from-purple-200/40 via-pink-200/40 to-blue-200/40 dark:from-purple-800/30 dark:via-pink-800/30 dark:to-blue-800/30 rounded-lg pointer-events-none animate-gradient-shift" />
+        <div className="absolute -inset-1 bg-gradient-to-r from-purple-400 via-pink-400 to-blue-400 rounded-lg blur opacity-20 group-hover:opacity-60 transition-opacity duration-500 animate-gradient-x" />
         <div className="relative w-full h-16 mb-1 overflow-hidden rounded-lg shadow-2xl hover:shadow-rainbow transition-all duration-500 group-hover:shadow-3xl z-10">
           <div className="absolute inset-0 bg-gradient-to-br from-pink-400 via-purple-500 via-blue-500 to-cyan-500 animate-gradient-xy" />
           <div className="absolute inset-0.5 bg-gradient-to-br from-white via-gray-100 to-gray-200 rounded-lg flex items-center justify-center">
@@ -208,7 +212,7 @@ export function DocumentCard({ document: initialDocument }: DocumentCardProps) {
           </div>
         </div>
         
-        <h3 className="text-xs font-bold leading-tight line-clamp-2 mb-1 h-6 relative z-10 text-gray-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-all duration-500">
+        <h3 className="text-xs font-bold leading-tight line-clamp-2 mb-1 h-6 relative z-10 text-gray-900 dark:text-gray-100 group-hover:text-purple-700 dark:group-hover:text-purple-300 transition-all duration-500 drop-shadow-sm">
           {document.title}
         </h3>
         
@@ -218,7 +222,7 @@ export function DocumentCard({ document: initialDocument }: DocumentCardProps) {
               <AvatarImage src={document.uploader_avatar || ''} className="animate-spin-slow" />
               <AvatarFallback className="text-xs bg-gradient-to-r from-purple-400 to-blue-500 text-white font-bold">{document.uploader_name?.charAt(0) || 'U'}</AvatarFallback>
             </Avatar>
-            <span className="text-xs text-gray-600 dark:text-gray-300 truncate font-semibold group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-all duration-300">{document.uploader_name}</span>
+            <span className="text-xs text-gray-700 dark:text-gray-200 truncate font-semibold group-hover:text-purple-700 dark:group-hover:text-purple-300 transition-all duration-300 drop-shadow-sm">{document.uploader_name}</span>
           </div>
           <div className="flex gap-0.5 relative z-10">
             <Link href={`/documents/${document.id}`}>
@@ -235,8 +239,8 @@ export function DocumentCard({ document: initialDocument }: DocumentCardProps) {
         </div>
         
         <div className="flex gap-0.5 mb-1 relative z-10">
-          <Badge className="text-xs px-0.5 py-0 h-3 bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-lg animate-pulse hover:animate-bounce">{document.course}</Badge>
-          <Badge variant="outline" className="text-xs px-0.5 py-0 h-3 border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 animate-pulse-slow hover:animate-wiggle">{document.year}</Badge>
+          <Badge className="text-xs px-0.5 py-0 h-3 bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-lg animate-pulse hover:animate-bounce font-bold">{document.course}</Badge>
+          <Badge className="text-xs px-0.5 py-0 h-3 bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-lg animate-pulse-slow hover:animate-wiggle font-bold">{document.year}</Badge>
         </div>
         
         {/* Ultra Compact Reactions */}
@@ -290,16 +294,16 @@ export function DocumentCard({ document: initialDocument }: DocumentCardProps) {
         {/* Micro Stats */}
         <div className="flex items-center justify-between text-xs relative z-10">
           <div className="flex items-center gap-1">
-            <span className="flex items-center gap-0.5 text-purple-600 dark:text-purple-400 font-bold transition-all duration-300">
+            <span className="flex items-center gap-0.5 text-purple-700 dark:text-purple-300 font-bold transition-all duration-300 drop-shadow-sm">
               <Eye className="h-2 w-2 animate-blink" />
               {document.views}
             </span>
-            <span className="flex items-center gap-0.5 text-green-600 dark:text-green-400 font-bold transition-all duration-300">
+            <span className="flex items-center gap-0.5 text-green-700 dark:text-green-300 font-bold transition-all duration-300 drop-shadow-sm">
               <MessageCircle className="h-2 w-2 animate-pulse" />
               0
             </span>
           </div>
-          <span className="text-xs text-gray-500 dark:text-gray-400 font-semibold animate-fade">{formatDistanceToNow(new Date(document.created_at), { addSuffix: true }).replace(' ago', '').slice(0, 3)}</span>
+          <span className="text-xs text-gray-600 dark:text-gray-300 font-semibold animate-fade drop-shadow-sm">{formatDistanceToNow(new Date(document.created_at), { addSuffix: true }).replace(' ago', '').slice(0, 3)}</span>
         </div>
       </div>
     </Card>

@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { DocumentCard } from './document-card';
-import { getDocuments } from '@/lib/documents';
+import { supabase } from '@/lib/supabase';
 import { Document } from '@/lib/types';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
@@ -14,12 +14,41 @@ import { Search, Filter, X } from 'lucide-react';
 
 export function SearchPage() {
   const searchParams = useSearchParams();
-  const initialQuery = searchParams.get('q') || '';
+  const initialQuery = searchParams?.get('q') || '';
   
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [uniqueValues, setUniqueValues] = useState({
+    courses: [] as string[],
+    branches: [] as string[],
+    regulations: [] as string[],
+    years: [] as string[],
+    semesters: [] as string[],
+  });
+  
+  const documentTypes = [
+    'PDF Document',
+    'Word Document',
+    'PowerPoint Presentation',
+    'Excel Spreadsheet',
+    'Image File',
+    'Exam Paper',
+    'Lab Material',
+    'Assignment',
+    'Project Report',
+    'Certificate',
+    'Notes',
+    'Syllabus',
+    'Question Bank',
+    'Reference Material',
+    'CSV File',
+    'JSON File',
+    'ZIP Archive',
+    'Text File',
+    'Other'
+  ];
   const [filters, setFilters] = useState({
     course: 'all',
     branch: 'all',
@@ -34,54 +63,109 @@ export function SearchPage() {
   });
 
   useEffect(() => {
-    loadDocuments();
+    loadUniqueValues();
+    searchDocuments();
   }, []);
 
-  const loadDocuments = async () => {
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      searchDocuments();
+    }, 300); // Debounce search
+    
+    return () => clearTimeout(timeoutId);
+  }, [searchQuery, filters]);
+
+  const loadUniqueValues = async () => {
     try {
-      const docs = await getDocuments(100, 0);
-      setDocuments(docs);
+      const { data, error } = await supabase
+        .from('documents')
+        .select('course, branch, regulation, file_type, year, semester');
+      
+      if (error) throw error;
+      
+      setUniqueValues({
+        courses: [...new Set(data?.map(doc => doc.course) || [])],
+        branches: [...new Set(data?.map(doc => doc.branch) || [])],
+        regulations: [...new Set(data?.map(doc => doc.regulation) || [])],
+        years: [...new Set(data?.map(doc => doc.year) || [])],
+        semesters: [...new Set(data?.map(doc => doc.semester) || [])],
+      });
     } catch (error) {
-      console.error('Error loading documents:', error);
-    } finally {
-      setLoading(false);
+      console.error('Error loading unique values:', error);
     }
   };
 
-  const filteredDocuments = documents.filter(doc => {
-    // Text search
-    const searchLower = searchQuery.toLowerCase();
-    const matchesSearch = !searchQuery || 
-      doc.title.toLowerCase().includes(searchLower) ||
-      doc.description.toLowerCase().includes(searchLower) ||
-      doc.subject.toLowerCase().includes(searchLower) ||
-      doc.uploader_name.toLowerCase().includes(searchLower) ||
-      doc.tags.some(tag => tag.toLowerCase().includes(searchLower));
+  const searchDocuments = useCallback(async () => {
+    setLoading(true);
+    try {
+      let query = supabase.from('documents').select('*');
+      
+      // Apply filters
+      if (searchQuery) {
+        query = query.or(`title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,subject.ilike.%${searchQuery}%,uploader_name.ilike.%${searchQuery}%`);
+      }
+      
+      if (filters.course !== 'all') {
+        query = query.eq('course', filters.course);
+      }
+      
+      if (filters.branch !== 'all') {
+        query = query.eq('branch', filters.branch);
+      }
+      
+      if (filters.subject) {
+        query = query.ilike('subject', `%${filters.subject}%`);
+      }
+      
+      if (filters.subjectCode) {
+        query = query.ilike('subject_code', `%${filters.subjectCode}%`);
+      }
+      
+      if (filters.documentType !== 'all') {
+        query = query.eq('file_type', filters.documentType);
+      }
+      
+      if (filters.regulation !== 'all') {
+        query = query.eq('regulation', filters.regulation);
+      }
+      
+      if (filters.year !== 'all') {
+        query = query.eq('year', filters.year);
+      }
+      
+      if (filters.semester !== 'all') {
+        query = query.eq('semester', filters.semester);
+      }
+      
+      if (filters.uploader) {
+        query = query.ilike('uploader_name', `%${filters.uploader}%`);
+      }
+      
+      query = query.order('created_at', { ascending: false }).limit(100);
+      
+      const { data, error } = await query;
+      
+      if (error) throw error;
+      
+      // Filter by tags if specified (since Supabase doesn't support array search easily)
+      let filteredData = data || [];
+      if (filters.tags) {
+        filteredData = filteredData.filter(doc => 
+          doc.tags?.some((tag: string) => tag.toLowerCase().includes(filters.tags.toLowerCase()))
+        );
+      }
+      
+      setDocuments(filteredData);
+    } catch (error) {
+      console.error('Error searching documents:', error);
+      setDocuments([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [searchQuery, filters]);
 
-    // Advanced filter matches
-    const matchesCourse = filters.course === 'all' || doc.course === filters.course;
-    const matchesBranch = filters.branch === 'all' || doc.branch === filters.branch;
-    const matchesSubject = !filters.subject || doc.subject.toLowerCase().includes(filters.subject.toLowerCase());
-    const matchesSubjectCode = !filters.subjectCode || doc.subject_code.toLowerCase().includes(filters.subjectCode.toLowerCase());
-    const matchesDocumentType = filters.documentType === 'all' || doc.file_type === filters.documentType;
-    const matchesRegulation = filters.regulation === 'all' || doc.regulation === filters.regulation;
-    const matchesYear = filters.year === 'all' || doc.year === filters.year;
-    const matchesSemester = filters.semester === 'all' || doc.semester === filters.semester;
-    const matchesUploader = !filters.uploader || doc.uploader_name.toLowerCase().includes(filters.uploader.toLowerCase());
-    const matchesTags = !filters.tags || doc.tags.some(tag => tag.toLowerCase().includes(filters.tags.toLowerCase()));
-
-    return matchesSearch && matchesCourse && matchesBranch && matchesSubject && matchesSubjectCode && 
-           matchesDocumentType && matchesRegulation && matchesYear && matchesSemester && matchesUploader && matchesTags;
-  });
-
-  const uniqueValues = {
-    courses: [...new Set(documents.map(doc => doc.course))],
-    branches: [...new Set(documents.map(doc => doc.branch))],
-    regulations: [...new Set(documents.map(doc => doc.regulation))],
-    documentTypes: [...new Set(documents.map(doc => doc.file_type))],
-    years: [...new Set(documents.map(doc => doc.year))],
-    semesters: [...new Set(documents.map(doc => doc.semester))],
-  };
+  // Documents are already filtered by the database query
+  const filteredDocuments = documents;
 
   const clearFilters = () => {
     setFilters({
@@ -169,7 +253,7 @@ export function SearchPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All</SelectItem>
-              {uniqueValues.documentTypes.map(type => (
+              {documentTypes.map(type => (
                 <SelectItem key={type} value={type}>{type}</SelectItem>
               ))}
             </SelectContent>
@@ -228,7 +312,7 @@ export function SearchPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Regulations</SelectItem>
-                  {uniqueValues.regulations.map(regulation => (
+                  {uniqueValues.regulations.filter(reg => reg && reg.trim()).map(regulation => (
                     <SelectItem key={regulation} value={regulation}>{regulation}</SelectItem>
                   ))}
                 </SelectContent>
@@ -240,7 +324,7 @@ export function SearchPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Years</SelectItem>
-                  {uniqueValues.years.map(year => (
+                  {uniqueValues.years.filter(year => year && year.trim()).map(year => (
                     <SelectItem key={year} value={year}>{year}</SelectItem>
                   ))}
                 </SelectContent>
@@ -252,7 +336,7 @@ export function SearchPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Semesters</SelectItem>
-                  {uniqueValues.semesters.map(semester => (
+                  {uniqueValues.semesters.filter(semester => semester && semester.trim()).map(semester => (
                     <SelectItem key={semester} value={semester}>{semester}</SelectItem>
                   ))}
                 </SelectContent>
@@ -279,8 +363,8 @@ export function SearchPage() {
       {/* Results */}
       <div>
         <p className="text-xs text-muted-foreground mb-2">
-          {filteredDocuments.length} document{filteredDocuments.length !== 1 ? 's' : ''}
-          {searchQuery && ` for "${searchQuery}"`}
+          {loading ? 'Searching...' : `${filteredDocuments.length} document${filteredDocuments.length !== 1 ? 's' : ''}`}
+          {searchQuery && !loading && ` for "${searchQuery}"`}
         </p>
 
         {filteredDocuments.length > 0 ? (

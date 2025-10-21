@@ -42,25 +42,28 @@ export function LoginForm() {
   });
 
   useEffect(() => {
-    if (!userLoading && user) {
+    if (user) {
       router.push('/');
     }
-  }, [user, userLoading, router]);
+  }, [user, router]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     try {
-      const { error } = await signIn(values.email, values.password);
-      if (error) throw error;
+      const result = await signIn(values.email, values.password);
+      if (result.error) {
+        throw result.error;
+      }
       toast({
         title: 'Login Successful',
         description: "You're now logged in.",
       });
+      router.push('/');
     } catch (error: any) {
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: error.message,
+        description: error.message || 'Login failed',
       });
     } finally {
       setIsLoading(false);

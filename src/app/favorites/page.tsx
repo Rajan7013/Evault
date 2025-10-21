@@ -37,7 +37,7 @@ export default function FavoritesPage() {
           }
         })
       );
-      setFavoriteDocuments(documents.filter(Boolean));
+      setFavoriteDocuments(documents.filter((doc): doc is Document => doc !== null));
     } catch (error) {
       setFavoriteDocuments([]);
     } finally {

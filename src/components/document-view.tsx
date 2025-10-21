@@ -24,7 +24,8 @@ import {
   FileText,
   Image as ImageIcon,
   File,
-  Archive
+  Archive,
+  Volume2
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -33,135 +34,18 @@ interface DocumentViewProps {
   onClose?: () => void;
 }
 
-// Document viewer component for each type
-const DocumentViewer = ({ document }: { document: Document }) => {
-  const getFileExtension = (url: string) => {
-    return url.split('.').pop()?.toLowerCase() || '';
-  };
+import DocumentViewer from './DocumentViewer';
 
-  const renderViewer = () => {
-    const fileExt = getFileExtension(document.file_url);
-    const docType = document.file_type.toLowerCase();
-
-    // PDF Documents
-    if (docType.includes('pdf') || fileExt === 'pdf') {
-      return (
-        <iframe
-          src={`${document.file_url}#toolbar=1&navpanes=1&scrollbar=1&view=FitH`}
-          className="w-full h-full border-0"
-          title={document.title}
-        />
-      );
-    }
-
-    // Image Files
-    if (docType.includes('image') || ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(fileExt)) {
-      return (
-        <div className="w-full h-full flex items-center justify-center bg-gray-100">
-          <img
-            src={document.file_url}
-            alt={document.title}
-            className="max-w-full max-h-full object-contain"
-            style={{ imageRendering: 'high-quality' }}
-          />
-        </div>
-      );
-    }
-
-    // Word Documents
-    if (docType.includes('word') || ['doc', 'docx'].includes(fileExt)) {
-      return (
-        <iframe
-          src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(document.file_url)}`}
-          className="w-full h-full border-0"
-          title={document.title}
-        />
-      );
-    }
-
-    // PowerPoint Presentations
-    if (docType.includes('powerpoint') || docType.includes('presentation') || ['ppt', 'pptx'].includes(fileExt)) {
-      return (
-        <iframe
-          src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(document.file_url)}`}
-          className="w-full h-full border-0"
-          title={document.title}
-        />
-      );
-    }
-
-    // Excel Spreadsheets
-    if (docType.includes('excel') || docType.includes('spreadsheet') || ['xls', 'xlsx'].includes(fileExt)) {
-      return (
-        <iframe
-          src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(document.file_url)}`}
-          className="w-full h-full border-0"
-          title={document.title}
-        />
-      );
-    }
-
-    // Text Files
-    if (docType.includes('text') || ['txt', 'md', 'rtf'].includes(fileExt)) {
-      return (
-        <iframe
-          src={document.file_url}
-          className="w-full h-full border-0 bg-white"
-          title={document.title}
-        />
-      );
-    }
-
-    // CSV Files
-    if (docType.includes('csv') || fileExt === 'csv') {
-      return (
-        <iframe
-          src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(document.file_url)}`}
-          className="w-full h-full border-0"
-          title={document.title}
-        />
-      );
-    }
-
-    // JSON Files
-    if (docType.includes('json') || fileExt === 'json') {
-      return (
-        <iframe
-          src={document.file_url}
-          className="w-full h-full border-0 bg-gray-900 text-green-400"
-          title={document.title}
-        />
-      );
-    }
-
-    // Default fallback for unsupported types
-    return (
-      <div className="w-full h-full flex items-center justify-center bg-gray-50">
-        <div className="text-center space-y-6 p-8">
-          <div className="mx-auto w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center">
-            {docType.includes('archive') || docType.includes('zip') ? (
-              <Archive className="h-12 w-12 text-gray-500" />
-            ) : (
-              <File className="h-12 w-12 text-gray-500" />
-            )}
-          </div>
-          <div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">{document.title}</h3>
-            <p className="text-gray-600 mb-4">Preview not available for this file type</p>
-            <p className="text-sm text-gray-500 mb-6">
-              File Type: {document.file_type}
-            </p>
-            <Button onClick={() => window.open(document.file_url, '_blank')} className="gap-2">
-              <Download className="h-4 w-4" />
-              Download to View
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  return renderViewer();
+// Document viewer component wrapper
+const DocumentViewerWrapper = ({ document }: { document: Document }) => {
+  const fileName = document.title + '.' + (document.file_url.split('.').pop() || 'pdf');
+  
+  return (
+    <DocumentViewer 
+      fileUrl={document.file_url} 
+      fileName={fileName}
+    />
+  );
 };
 
 export function DocumentView({ document, onClose }: DocumentViewProps) {
@@ -228,7 +112,15 @@ export function DocumentView({ document, onClose }: DocumentViewProps) {
 
     try {
       await trackDocumentDownload(document.id, user.id);
-      window.open(document.file_url, '_blank');
+      
+      // Create download link and trigger download
+      const link = document.createElement('a');
+      link.href = document.file_url;
+      link.download = document.title;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
       toast({
         title: 'Download Started',
         description: 'Document download has been tracked.',
@@ -244,16 +136,26 @@ export function DocumentView({ document, onClose }: DocumentViewProps) {
 
   const handleComment = async () => {
     if (!user || !newComment.trim()) return;
+    
+    // Validate comment length and content
+    if (newComment.length > 500) {
+      toast({
+        variant: 'destructive',
+        title: 'Comment too long',
+        description: 'Comments must be under 500 characters.',
+      });
+      return;
+    }
 
     setIsCommenting(true);
     try {
       const comment = await createComment({
         document_id: document.id,
-        user_id: user.id,
-        user_name: user.user_metadata?.display_name || user.email || 'Anonymous',
+        user_id: user.id, // This will be validated server-side
+        user_name: (user.user_metadata?.display_name || user.email || 'Anonymous').substring(0, 50),
         user_avatar: `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(user.user_metadata?.display_name || user.email || '')}`,
-        content: newComment.trim(),
-      });
+        content: newComment.trim().replace(/<[^>]*>/g, ''), // Strip HTML
+      }, user.id); // Pass user ID for server validation
 
       setComments(prev => [comment, ...prev]);
       setNewComment('');
@@ -284,7 +186,7 @@ export function DocumentView({ document, onClose }: DocumentViewProps) {
           // Track view
           await trackDocumentView(document.id, user.id);
         } catch (error) {
-          console.error('Failed to initialize viewer:', error);
+          // Silently handle initialization errors
         }
       }
     };
@@ -296,8 +198,8 @@ export function DocumentView({ document, onClose }: DocumentViewProps) {
   return (
     <>
       {/* Full Screen Document Viewer - Pure viewing area */}
-      <div className="fixed inset-0 z-50 bg-black">
-        <DocumentViewer document={document} />
+      <div className="fixed inset-0 z-50 bg-white overflow-hidden">
+        <DocumentViewerWrapper document={document} />
       </div>
       
       {/* Control Bar - Outside viewing area at bottom */}

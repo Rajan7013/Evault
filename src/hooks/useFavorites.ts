@@ -6,8 +6,7 @@ export function useFavorites() {
   const { user } = useAuthContext();
 
   useEffect(() => {
-    if (user) {
-      // Load user-specific favorites
+    if (user?.id) {
       const userFavorites = localStorage.getItem(`favorites_${user.id}`);
       if (userFavorites) {
         setFavorites(JSON.parse(userFavorites));
@@ -15,13 +14,12 @@ export function useFavorites() {
         setFavorites([]);
       }
     } else {
-      // Clear favorites when logged out
       setFavorites([]);
     }
-  }, [user]);
+  }, [user?.id]);
 
   const addFavorite = (documentId: string) => {
-    if (!user) return;
+    if (!user?.id) return;
     
     const newFavorites = [...favorites, documentId];
     setFavorites(newFavorites);
@@ -29,7 +27,7 @@ export function useFavorites() {
   };
 
   const removeFavorite = (documentId: string) => {
-    if (!user) return;
+    if (!user?.id) return;
     
     const newFavorites = favorites.filter(id => id !== documentId);
     setFavorites(newFavorites);
@@ -49,7 +47,7 @@ export function useFavorites() {
   };
 
   const clearFavorites = () => {
-    if (!user) return;
+    if (!user?.id) return;
     
     setFavorites([]);
     localStorage.removeItem(`favorites_${user.id}`);
